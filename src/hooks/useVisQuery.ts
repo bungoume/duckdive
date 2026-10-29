@@ -82,6 +82,7 @@ export function useVisQuery({
         spanMs / 1000,
         run.signal,
         compiled.context,
+        from && to ? { from, to } : undefined,
       ),
       previousWhere
         ? fetchVis(
@@ -94,6 +95,7 @@ export function useVisQuery({
             spanMs / 1000,
             run.signal,
             compiled.context,
+            from && to ? { from: new Date(from.getTime() - spanMs), to: from } : undefined,
           )
         : Promise.resolve(null),
     ])
@@ -120,6 +122,8 @@ export function useVisQuery({
     queryKey,
     interval?.key,
     tzOffset,
+    compiled.context.timeZone,
+    compiled.context.dayOfWeek,
     timeExpr,
     fields,
     spanMs,

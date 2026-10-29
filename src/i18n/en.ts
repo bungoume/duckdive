@@ -293,6 +293,7 @@ export const en = {
   'sql.noHistory': 'Nothing has been run yet.',
   'sql.hint':
     'One statement over the view {view}, which holds the connected source; the result stays on this machine. {key} runs it.',
+  'bucket.tooMany': 'Too many date buckets. Choose a wider interval.',
   'view.incompatible':
     'This view requires matching fields and units: {fields}. Connect compatible data or edit the view.',
   'sql.previewLimit': 'Preview limited to 10,000 rows or 16 MB. Add a LIMIT or download the full result.',

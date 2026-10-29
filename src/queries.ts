@@ -1,14 +1,37 @@
 import { readQuery as query } from './queryExecutor';
 import type { Field } from './fields';
+import { findField, timeExprFor } from './fields';
+import { calendarBuckets, type BucketRange } from './calendarBuckets';
 import { templateExpr } from './patterns';
 import { VIEW, bucketExpr, niceStep, type Interval } from './sql';
 import type { SortDir, VisState } from './state';
-import { timeContext } from './datemath';
+import { timeContext, type TimeContext } from './datemath';
 import { buildDocsQuery, buildVisQuery, visBoundsSql } from './queryPlans';
 
 export interface Bucket {
   t: number;
   c: number;
+}
+
+async function calendarFor(
+  where: string,
+  expr: string,
+  iv: Interval,
+  context: TimeContext,
+  signal?: AbortSignal,
+  range?: BucketRange,
+) {
+  if (!iv.calendar) return undefined;
+  if (!range) {
+    const result = await query(
+      `SELECT epoch_ms(min(${expr}))::DOUBLE AS lo, epoch_ms(max(${expr}))::DOUBLE AS hi FROM ${VIEW} WHERE ${where}`,
+      signal,
+    );
+    const row = result.rows[0];
+    if (row?.lo == null || row.hi == null) return [];
+    range = { from: new Date(Number(row.lo)), to: new Date(Number(row.hi) + 1) };
+  }
+  return calendarBuckets(iv, range, context);
 }
 
 export async function fetchHistogram(
@@ -18,9 +41,11 @@ export async function fetchHistogram(
   tzOffset: number,
   signal?: AbortSignal,
   context = timeContext(),
+  range?: BucketRange,
 ): Promise<Bucket[]> {
+  const boundaries = await calendarFor(where, timeExpr, iv, context, signal, range);
   const r = await query(
-    `SELECT ${bucketExpr(timeExpr, iv, tzOffset, context.dayOfWeek)} AS t, count(*)::DOUBLE AS c FROM ${VIEW} WHERE ${where} GROUP BY 1 ORDER BY 1`,
+    `SELECT ${bucketExpr(timeExpr, iv, tzOffset, context.dayOfWeek, boundaries)} AS t, count(*)::DOUBLE AS c FROM ${VIEW} WHERE ${where} GROUP BY 1 ORDER BY 1`,
     signal,
   );
   return r.rows.map((x) => ({ t: Number(x.t), c: Number(x.c) }));
@@ -56,6 +81,7 @@ export async function fetchVis(
   spanSec: number,
   signal?: AbortSignal,
   context = timeContext(),
+  range?: BucketRange,
 ) {
   const boundsSql = visBoundsSql(vis, fields, where);
   let step: number | undefined;
@@ -65,7 +91,14 @@ export async function fetchVis(
     const max = Number(bounds.rows[0]?.mx);
     step = Number.isFinite(min) && Number.isFinite(max) && max > min ? niceStep((max - min) / 25) : 1;
   }
-  const plan = buildVisQuery(vis, where, timeExpr, fields, iv, tzOffset, spanSec, context, step);
+  const xf = vis.x.field ? findField(fields, vis.x.field) : undefined;
+  const expr = xf ? timeExprFor(xf) : timeExpr;
+  // An explicitly chosen axis can have dates outside the search's time field.
+  const boundaries =
+    vis.x.kind === 'date_histogram' && iv && expr
+      ? await calendarFor(where, expr, iv, context, signal, expr === timeExpr ? range : undefined)
+      : undefined;
+  const plan = buildVisQuery(vis, where, timeExpr, fields, iv, tzOffset, spanSec, context, step, boundaries);
   return plan.read((await query(plan.sql, signal)).rows);
 }
 

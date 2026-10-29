@@ -7,6 +7,7 @@ import { t } from './i18n';
 import { getSettings } from './settings';
 import { pad } from './util';
 import { drilldownSql, type Drilldown } from './drilldown';
+import { calendarBucketExpr, nextCalendarBucket } from './calendarBuckets';
 
 export const VIEW = 'src';
 
@@ -54,7 +55,7 @@ export interface Interval {
   sql: string;
   key: IntervalKey;
   /** buckets that follow the calendar rather than a fixed length (see nextBucketStart) */
-  calendar?: 'week' | 'month' | 'year';
+  calendar?: 'day' | 'week' | 'month' | 'year';
 }
 
 export const INTERVALS: Interval[] = [
@@ -69,7 +70,7 @@ export const INTERVALS: Interval[] = [
   { key: '1h', ms: 3600000, sql: '1 hour' },
   { key: '3h', ms: 3 * 3600000, sql: '3 hour' },
   { key: '12h', ms: 12 * 3600000, sql: '12 hour' },
-  { key: '1d', ms: 86400000, sql: '1 day' },
+  { key: '1d', ms: 86400000, sql: '1 day', calendar: 'day' },
   { key: '1w', ms: 7 * 86400000, sql: '7 day', calendar: 'week' },
   { key: '1M', ms: 30 * 86400000, sql: '1 month', calendar: 'month' },
   { key: '1y', ms: 365 * 86400000, sql: '1 year', calendar: 'year' },
@@ -96,8 +97,7 @@ export function intervalLabel(iv: Interval): string {
 }
 
 /**
- * Offset (minutes east of UTC) of the display time zone at `at`. Bucket boundaries are aligned
- * with this one offset, so a range that spans a DST change is off by an hour on its far side.
+ * Offset (minutes east of UTC) used by fixed-duration buckets. Calendar buckets use explicit UTC boundaries.
  */
 export function bucketOffsetMinutes(at: Date = new Date(), timeZone = effectiveTimeZone()): number {
   return zonedParts(at, timeZone).offset;
@@ -119,7 +119,9 @@ export function bucketExpr(
   iv: Interval,
   offsetMinutes: number = bucketOffsetMinutes(),
   dayOfWeek = getSettings().dayOfWeek,
+  boundaries?: number[],
 ): string {
+  if (boundaries) return calendarBucketExpr(timeExpr, boundaries);
   const shift = offsetMinutes ? ` + to_minutes(${offsetMinutes})` : '';
   const unshift = offsetMinutes ? ` - to_minutes(${offsetMinutes})` : '';
   const origin = iv.calendar === 'week' ? `, ${weekOrigin(dayOfWeek)}` : '';
@@ -127,7 +129,8 @@ export function bucketExpr(
 }
 
 /** Start of the bucket after the one starting at `t` (epoch ms), for buckets made by bucketExpr with the same offset. */
-export function nextBucketStart(t: number, iv: Interval, offsetMinutes: number): number {
+export function nextBucketStart(t: number, iv: Interval, offsetMinutes: number, timeZone?: string): number {
+  if (iv.calendar && timeZone) return nextCalendarBucket(t, iv, timeZone);
   if (iv.calendar !== 'month' && iv.calendar !== 'year') return t + iv.ms;
   const shift = offsetMinutes * 60_000;
   const d = new Date(t + shift);
@@ -137,9 +140,16 @@ export function nextBucketStart(t: number, iv: Interval, offsetMinutes: number):
 }
 
 /** Every bucket start from `first` to `last` inclusive (both bucket starts), at most `limit` of them. */
-export function bucketStarts(first: number, last: number, iv: Interval, offsetMinutes: number, limit = 5000): number[] {
+export function bucketStarts(
+  first: number,
+  last: number,
+  iv: Interval,
+  offsetMinutes: number,
+  limit = 5000,
+  timeZone?: string,
+): number[] {
   const out: number[] = [];
-  for (let t = first; t <= last && out.length < limit; t = nextBucketStart(t, iv, offsetMinutes)) out.push(t);
+  for (let t = first; t <= last && out.length < limit; t = nextBucketStart(t, iv, offsetMinutes, timeZone)) out.push(t);
   return out;
 }
 

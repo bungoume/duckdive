@@ -298,6 +298,7 @@ export const fr: Messages = {
   'sql.noHistory': 'Rien n’a encore été exécuté.',
   'sql.hint':
     'Une instruction sur la vue {view}, qui contient la source connectée ; le résultat reste sur cette machine. {key} l’exécute.',
+  'bucket.tooMany': 'Trop de périodes. Choisissez un intervalle plus large.',
   'view.incompatible':
     'Cette vue nécessite des champs et unités compatibles : {fields}. Connectez des données compatibles ou modifiez la vue.',
   'sql.previewLimit': 'Aperçu limité à 10 000 lignes ou 16 Mo. Ajoutez LIMIT ou téléchargez le résultat complet.',

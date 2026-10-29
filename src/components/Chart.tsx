@@ -1,4 +1,5 @@
 import * as Plot from '@observablehq/plot';
+import { nextBoundary } from '../calendarBuckets';
 import { describeError } from '../errors';
 import { t, useLang } from '../i18n';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -46,7 +47,9 @@ export function toSeries(
   if (r.xKind === 'date_histogram' && r.interval && xs.length) {
     // every bucket between the first and the last, so gaps show as zeros (calendar months included)
     const nums = xs as number[];
-    xs = bucketStarts(nums[0], nums[nums.length - 1], r.interval, r.tzOffset);
+    xs = r.boundaries
+      ? r.boundaries.filter((t) => t >= nums[0] && t <= nums[nums.length - 1])
+      : bucketStarts(nums[0], nums[nums.length - 1], r.interval, r.tzOffset);
   }
   const key = (x: number | string | null, s: string) => JSON.stringify([x, s]);
   const map = new Map<string, number>();
@@ -124,6 +127,7 @@ export function Chart(props: {
     ivMs: number;
     iv: Interval | null;
     tzOffset: number;
+    boundaries?: number[];
     xs: (Date | string | number)[];
     series: string[];
     /** per x: series → [y0, y1] (stacked) or value (line) */
@@ -176,7 +180,8 @@ export function Chart(props: {
     const ivMs = props.result.interval?.ms ?? 0;
     // end of the bucket starting at t (calendar months differ in length)
     const iv = props.result.interval;
-    const bucketEnd = (t: number) => (iv ? nextBucketStart(t, iv, props.result.tzOffset) : t + ivMs);
+    const bucketEnd = (t: number) =>
+      nextBoundary(t, props.result.boundaries) ?? (iv ? nextBucketStart(t, iv, props.result.tzOffset) : t + ivMs);
     if (props.compare && isTime) {
       // the previous period: dashed lines of the same series, under the marks of this period
       const prev = toSeries(props.compare, props.metrics, percent).data.filter((d) => series.includes(d.s));
@@ -294,6 +299,7 @@ export function Chart(props: {
       ivMs,
       iv,
       tzOffset: props.result.tzOffset,
+      boundaries: props.result.boundaries,
       xs: xDomain,
       series,
       bands,
@@ -340,7 +346,8 @@ export function Chart(props: {
     const xscale = m.plot.scale?.('x');
     const yscale = m.plot.scale?.('y');
     if (!xscale || !yscale?.invert) return null;
-    const bucketEnd = (t: number) => (m.iv ? nextBucketStart(t, m.iv, m.tzOffset) : t + m.ivMs);
+    const bucketEnd = (t: number) =>
+      nextBoundary(t, m.boundaries) ?? (m.iv ? nextBucketStart(t, m.iv, m.tzOffset) : t + m.ivMs);
     let x: Date | string | number | null = null;
     if (m.isBand) {
       const bw = xscale.bandwidth ?? 0;

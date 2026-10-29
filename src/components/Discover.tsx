@@ -160,7 +160,15 @@ export function Discover(props: {
         const [n, b, v] = await Promise.all([
           withHistogram ? Promise.resolve(null) : fetchCount(compiled.where, run.signal),
           withHistogram && !withSplit
-            ? fetchHistogram(compiled.where, timeExpr, interval, tzOffset, run.signal, compiled.context)
+            ? fetchHistogram(
+                compiled.where,
+                timeExpr,
+                interval,
+                tzOffset,
+                run.signal,
+                compiled.context,
+                compiled.from && compiled.to ? { from: compiled.from, to: compiled.to } : undefined,
+              )
             : Promise.resolve([]),
           withSplit
             ? fetchVis(
@@ -173,6 +181,7 @@ export function Discover(props: {
                 spanSec,
                 run.signal,
                 compiled.context,
+                compiled.from && compiled.to ? { from: compiled.from, to: compiled.to } : undefined,
               )
             : Promise.resolve(null),
         ]);
@@ -273,7 +282,10 @@ export function Discover(props: {
   };
 
   const filled = useMemo(
-    () => (interval && compiled.from && compiled.to ? fillBuckets(buckets, compiled.to, interval, tzOffset) : buckets),
+    () =>
+      interval && compiled.from && compiled.to
+        ? fillBuckets(buckets, compiled.to, interval, tzOffset, compiled.context.timeZone)
+        : buckets,
     [buckets, interval, compiled, tzOffset],
   );
 
@@ -441,6 +453,7 @@ export function Discover(props: {
                   buckets={filled}
                   interval={interval}
                   tzOffset={tzOffset}
+                  timeZone={compiled.context.timeZone}
                   from={compiled.from}
                   to={compiled.to}
                   onBrush={onBrush}

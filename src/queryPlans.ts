@@ -15,6 +15,8 @@ import {
 } from './state';
 import { t } from './i18n';
 import { supportsComparison } from './comparison';
+import { nextBoundary } from './calendarBuckets';
+import { timeExprFor } from './fields';
 
 export interface QueryPlan<T> {
   sql: string;
@@ -188,6 +190,8 @@ export interface VisRow {
 }
 
 export interface VisResult {
+  /** Actual calendar boundaries, including the final exclusive end. Shift these with comparisons. */
+  boundaries?: number[];
   rows: VisRow[];
   xKind: VisState['x']['kind'];
   xOrder: (string | number)[];
@@ -223,6 +227,7 @@ export function shiftVisResult(result: VisResult | null, ms: number): VisResult 
         ...result,
         rows: result.rows.map((row) => ({ ...row, x: typeof row.x === 'number' ? row.x + ms : row.x })),
         xOrder: result.xOrder.map((x) => (typeof x === 'number' ? x + ms : x)),
+        ...(result.boundaries ? { boundaries: result.boundaries.map((x) => x + ms) } : {}),
       }
     : null;
 }
@@ -265,9 +270,10 @@ export function buildVisQuery(
   spanSec: number,
   context: TimeContext,
   stepHint?: number,
+  boundaries?: number[],
 ): QueryPlan<VisResult> {
   // a rate is per bucket second on a date histogram, per second of the whole range otherwise
-  const variableBucket = vis.x.kind === 'date_histogram' && (iv?.calendar === 'month' || iv?.calendar === 'year');
+  const variableBucket = vis.x.kind === 'date_histogram' && !!iv?.calendar;
   const secs = variableBucket ? 1 : vis.x.kind === 'date_histogram' && iv ? iv.ms / 1000 : spanSec;
   const plans = vis.metrics.map((m) => metricPlan(m, fields, secs));
   const ms = plans.map((p, i) => p.agg(`v${i}`));
@@ -277,8 +283,8 @@ export function buildVisQuery(
   let xKind = vis.x.kind;
   let step: number | null = null;
   if (xKind === 'date_histogram') {
-    const te = xf ? `(${xf.expr})::TIMESTAMP` : timeExpr;
-    if (te && iv) xExpr = bucketExpr(te, iv, tzOffset, context.dayOfWeek);
+    const te = xf ? timeExprFor(xf) : timeExpr;
+    if (te && iv) xExpr = bucketExpr(te, iv, tzOffset, context.dayOfWeek, boundaries);
     else xKind = 'none';
   } else if (xKind === 'terms' && xf) {
     xExpr = `(${xf.expr})::VARCHAR`;
@@ -339,7 +345,7 @@ export function buildVisQuery(
             if (raw === null || raw === undefined) return NaN;
             const value = Number(raw);
             if (!variableBucket || vis.metrics[i].agg !== 'rate' || typeof x !== 'number' || !iv) return value;
-            return value / ((nextBucketStart(x, iv, tzOffset) - x) / 1000);
+            return value / (((nextBoundary(x, boundaries) ?? nextBucketStart(x, iv, tzOffset)) - x) / 1000);
           }),
         };
       });
@@ -365,7 +371,17 @@ export function buildVisQuery(
           .map((e) => e[0]);
         if (groups.includes(OTHER)) groups = [...groups.filter((g) => g !== OTHER), OTHER];
       }
-      return { rows, xKind, xOrder, groups, interval: xKind === 'date_histogram' ? iv : null, tzOffset, step, sql };
+      return {
+        rows,
+        xKind,
+        xOrder,
+        groups,
+        interval: xKind === 'date_histogram' ? iv : null,
+        tzOffset,
+        step,
+        sql,
+        ...(boundaries ? { boundaries } : {}),
+      };
     },
   };
 }

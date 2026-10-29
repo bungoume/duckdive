@@ -292,6 +292,7 @@ export const de: Messages = {
   'sql.noHistory': 'Noch nichts ausgeführt.',
   'sql.hint':
     'Eine Anweisung über die Sicht {view}, die die verbundene Quelle enthält; das Ergebnis bleibt auf diesem Rechner. {key} führt sie aus.',
+  'bucket.tooMany': 'Zu viele Zeitabschnitte. Wählen Sie ein größeres Intervall.',
   'view.incompatible':
     'Diese Ansicht benötigt passende Felder und Einheiten: {fields}. Verbinden Sie kompatible Daten oder bearbeiten Sie die Ansicht.',
   'sql.previewLimit':

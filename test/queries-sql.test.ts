@@ -152,7 +152,18 @@ describe('visualization SQL', () => {
       ms: 0,
     });
     const vis = { ...DEFAULT_VIS, metrics: [{ id: 'rate', agg: 'rate' as const, field: null }] };
-    const result = await fetchVis(vis, 'TRUE', '"ts"', [], intervalByKey('1M')!, 0, 60);
+    const result = await fetchVis(
+      vis,
+      'TRUE',
+      '"ts"',
+      [],
+      intervalByKey('1M')!,
+      0,
+      60,
+      undefined,
+      { now: new Date(jan), timeZone: 'UTC', dayOfWeek: 1 },
+      { from: new Date(jan), to: new Date(Date.UTC(2028, 2, 1)) },
+    );
 
     expect(run.mock.calls[0][0]).toContain('(count(*)::DOUBLE / 1) AS m0');
     expect(result.rows.map((row) => row.m[0])).toEqual([1, 1]);

@@ -10,16 +10,17 @@ import { PALETTE } from './Chart';
 import { fmtAxisNumber } from './ui';
 
 /** Fill empty buckets (from the first one up to `to`) so the bar chart has a continuous x axis. */
-export function fillBuckets(b: Bucket[], to: Date, iv: Interval, tzOffset: number): Bucket[] {
+export function fillBuckets(b: Bucket[], to: Date, iv: Interval, tzOffset: number, timeZone?: string): Bucket[] {
   if (!b.length) return b;
   const map = new Map(b.map((x) => [x.t, x.c]));
-  return bucketStarts(b[0].t, to.getTime() - 1, iv, tzOffset).map((t) => ({ t, c: map.get(t) ?? 0 }));
+  return bucketStarts(b[0].t, to.getTime() - 1, iv, tzOffset, 5000, timeZone).map((t) => ({ t, c: map.get(t) ?? 0 }));
 }
 
 export function Histogram(props: {
   buckets: Bucket[];
   interval: Interval;
   tzOffset: number;
+  timeZone?: string;
   from: Date;
   to: Date;
   height?: number;
@@ -48,7 +49,7 @@ export function Histogram(props: {
     // a bar spans its bucket, whose end is the next bucket start (calendar months differ in length)
     const data = props.buckets.map((b) => ({
       t: new Date(b.t),
-      t2: new Date(nextBucketStart(b.t, props.interval, props.tzOffset)),
+      t2: new Date(nextBucketStart(b.t, props.interval, props.tzOffset, props.timeZone)),
       c: b.c,
     }));
     const marginLeft = 50;
@@ -87,7 +88,18 @@ export function Histogram(props: {
     // Plot renders in UTC for type 'utc'; shift to local time display by using local scale instead
     el.replaceChildren(plot);
     return () => plot.remove();
-  }, [props.buckets, props.interval, props.tzOffset, props.from, props.to, props.height, width, lang, settings]);
+  }, [
+    props.buckets,
+    props.interval,
+    props.tzOffset,
+    props.timeZone,
+    props.from,
+    props.to,
+    props.height,
+    width,
+    lang,
+    settings,
+  ]);
 
   const onDown = (e: PointerEvent) => {
     const el = ref.current;
