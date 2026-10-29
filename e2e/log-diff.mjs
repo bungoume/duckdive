@@ -101,7 +101,7 @@ try {
   assert.deepEqual(await counts('rare error'), { previous: 1, current: 2, badge: 'Increased', growth: '+100.0%' });
   assert.equal(await row('boundary error').count(), 0); // Shared boundary is counted only once.
   assert.equal(await row('outside error').count(), 0);
-  assert.equal(await row('end error').count(), 1); // Matches Discover's inclusive end.
+  assert.equal(await row('end error').count(), 0); // The upper boundary belongs to the next period.
   assert.equal(await row('informational timeout').count(), 0); // Explicit severity takes precedence.
   assert.equal(await row('old failure').count(), 0);
   await page.getByLabel('New only', { exact: true }).check();

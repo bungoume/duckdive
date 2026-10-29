@@ -123,7 +123,7 @@ export function buildDiffQuery(
       min(example) FILTER (WHERE current_period) AS example
     FROM (SELECT ${groupExpr} AS k, ${field.expr} AS example, ${timeExpr} >= ${tsLit(from)} AS current_period
       FROM ${VIEW} WHERE (${base.where}) AND (${errorWhere})
-        AND ${timeExpr} >= ${tsLit(previousFrom)} AND ${timeExpr} <= ${tsLit(to)}) input
+        AND ${timeExpr} >= ${tsLit(previousFrom)} AND ${timeExpr} < ${tsLit(to)}) input
     WHERE k IS NOT NULL AND k <> '' GROUP BY k
   ), totals AS (
     SELECT coalesce(sum(current_count), 0)::DOUBLE AS current_total,

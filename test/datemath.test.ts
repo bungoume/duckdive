@@ -119,7 +119,7 @@ describe('ranges', () => {
   it('resolves both ends (the end rounded up)', () => {
     const r = resolveRange({ from: 'now-1d/d', to: 'now-1d/d' }, timeContext(now));
     expect(r?.from.toISOString()).toBe('2026-09-15T00:00:00.000Z');
-    expect(r?.to.toISOString()).toBe('2026-09-15T23:59:59.999Z');
+    expect(r?.to.toISOString()).toBe('2026-09-16T00:00:00.000Z');
     expect(resolveRange({ from: 'bad', to: 'now' }, timeContext(now))).toBeNull();
   });
 
@@ -127,6 +127,17 @@ describe('ranges', () => {
     expect(describeRange({ from: 'now-15m', to: 'now' })).toBe('Last 15 minutes');
     expect(describeRange({ from: 'now/d', to: 'now/d' })).toBe('Today');
     expect(describeRange({ from: '2026-09-01T00:00:00.000Z', to: 'now' })).toMatch(/^2026-09-01T00:00:00\.000 → now$/);
+  });
+
+  it('keeps rounded calendar windows whole through both daylight saving transitions', () => {
+    for (const [at, hours] of [
+      ['2026-03-08T12:00:00Z', 23],
+      ['2026-11-01T12:00:00Z', 25],
+    ] as const) {
+      const context = { now: new Date(at), timeZone: 'America/New_York', dayOfWeek: 1 };
+      const range = resolveRange({ from: 'now/d', to: 'now/d' }, context)!;
+      expect(range.to.getTime() - range.from.getTime()).toBe(hours * 3600000);
+    }
   });
 
   it('round-trips datetime-local values through the configured zone', () => {

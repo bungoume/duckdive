@@ -13,7 +13,7 @@ import { fmtAxisNumber } from './ui';
 export function fillBuckets(b: Bucket[], to: Date, iv: Interval, tzOffset: number): Bucket[] {
   if (!b.length) return b;
   const map = new Map(b.map((x) => [x.t, x.c]));
-  return bucketStarts(b[0].t, to.getTime(), iv, tzOffset).map((t) => ({ t, c: map.get(t) ?? 0 }));
+  return bucketStarts(b[0].t, to.getTime() - 1, iv, tzOffset).map((t) => ({ t, c: map.get(t) ?? 0 }));
 }
 
 export function Histogram(props: {

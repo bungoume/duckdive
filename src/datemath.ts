@@ -78,10 +78,10 @@ function bounds(d: Date, unit: string, tz: string, dayOfWeek: number): [Date, Da
   }
 }
 
-function roundDate(d: Date, unit: string, roundUp: boolean, tz: string, dayOfWeek: number): Date {
+function roundDate(d: Date, unit: string, roundUp: boolean | 'exclusive', tz: string, dayOfWeek: number): Date {
   const b = bounds(d, unit, tz, dayOfWeek);
   if (!b) return d;
-  return roundUp ? new Date(b[1].getTime() - 1) : b[0];
+  return roundUp === 'exclusive' ? b[1] : roundUp ? new Date(b[1].getTime() - 1) : b[0];
 }
 
 /** Add calendar months / years on the wall clock (so 31 Jan + 1 month → 3 Mar, like Date.setMonth). */
@@ -140,7 +140,11 @@ function absolute(s: string, tz = effectiveTimeZone()): Date | null {
   return isNaN(loose.getTime()) ? null : loose;
 }
 
-export function parseDateMath(expr: string, roundUp = false, context = timeContext()): Date | null {
+export function parseDateMath(
+  expr: string,
+  roundUp: boolean | 'exclusive' = false,
+  context = timeContext(),
+): Date | null {
   const s = expr.trim();
   if (!s) return null;
   if (!s.startsWith('now')) return absolute(s, context.timeZone);
@@ -171,10 +175,11 @@ export interface TimeRange {
   to: string;
 }
 
+/** Search windows are [from, to). Rounded upper bounds include the entire calendar unit. */
 export function resolveRange(r: TimeRange, context = timeContext()): { from: Date; to: Date } | null {
   try {
     const from = parseDateMath(r.from, false, context);
-    const to = parseDateMath(r.to, true, context);
+    const to = parseDateMath(r.to, 'exclusive', context);
     if (!from || !to || !Number.isFinite(from.getTime()) || !Number.isFinite(to.getTime()) || from > to) return null;
     return { from, to };
   } catch (e) {

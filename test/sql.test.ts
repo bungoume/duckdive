@@ -109,7 +109,7 @@ describe('buildWhere', () => {
       fields,
     });
     expect(w.sql).toBe(
-      `"ts" >= TIMESTAMP '2026-09-16 00:00:00.000' AND "ts" <= TIMESTAMP '2026-09-16 01:00:00.000' AND (("status" = 500)) AND ("host" = 'a')`,
+      `"ts" >= TIMESTAMP '2026-09-16 00:00:00.000' AND "ts" < TIMESTAMP '2026-09-16 01:00:00.000' AND (("status" = 500)) AND ("host" = 'a')`,
     );
     expect(w.from?.toISOString()).toBe('2026-09-16T00:00:00.000Z');
   });

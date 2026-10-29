@@ -62,12 +62,7 @@ jobs:
       # pin the UI to English and keep screenshots for failures only. Add it back before
       # asserting on CJK text in the browser.
       - run: pnpm exec playwright install chromium
-      - run: node e2e/smoke.mjs
-      - run: node e2e/log-diff.mjs
-      - run: node e2e/alb-analysis.mjs
-      - run: node e2e/cloudfront-analysis.mjs
-      - run: node e2e/vpc-flow-analysis.mjs
-      - run: node e2e/cloudtrail-analysis.mjs
+      - run: pnpm run test:e2e
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

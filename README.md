@@ -82,6 +82,8 @@ The Settings page keeps preferences in this browser (`localStorage`, key `ddv.se
 - Appearance: light, dark, or the system preference (the default). The colours are CSS variables in `src/styles.css`, with a second set for dark.
 - Auto refresh: chosen next to the Refresh button on Discover and Visualize (off, or every 10 s to 15 min). Each tick resolves `now` again and re-runs the search; sources with date tokens or captured columns re-list their files first, so new objects appear. A tick is skipped while a query is still running or the tab is hidden.
 
+Search windows include their start and exclude their end, so adjacent periods never count a boundary record twice. A rounded end such as `now/d` covers the whole day, ending at the next midnight. Explicit inclusive bounds in Lucene queries (`[a TO b]`) retain their own meaning.
+
 ## Data sources
 
 The Data source page accepts one of:

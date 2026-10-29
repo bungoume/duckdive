@@ -296,7 +296,7 @@ export function buildWhere(
     from = r.from;
     to = r.to;
     conds.push(`${p.timeExpr} >= ${tsLit(r.from)}`);
-    conds.push(`${p.timeExpr} <= ${tsLit(r.to)}`);
+    conds.push(`${p.timeExpr} < ${tsLit(r.to)}`);
   }
   if (p.querySql && p.querySql !== 'TRUE') conds.push(`(${p.querySql})`);
   for (const f of p.filters) {

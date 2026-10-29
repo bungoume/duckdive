@@ -11,7 +11,7 @@ const fixtures = mkdtempSync(join(tmpdir(), 'ddv-comparison-'));
 for (const day of [21, 22, 23]) {
   const dir = join(fixtures, `2026/09/${day}`);
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'logs.csv'), `ts,value\n2026-09-${day}T12:00:00Z,${day}\n`);
+  writeFileSync(join(dir, 'logs.csv'), `ts,value\n2026-09-${day}T00:00:00Z,${day}\n2026-09-${day}T12:00:00Z,${day}\n`);
 }
 const server = spawn(process.execPath, [new URL('./range-server.mjs', import.meta.url).pathname, fixtures, '0'], {
   stdio: ['ignore', 'pipe', 'inherit'],
@@ -80,6 +80,20 @@ try {
   await files(2);
   await page.getByLabel('Compare with the previous period').check();
   await files(3);
+  // Execute the actual plans produced by the two charts. Midnight belongs to exactly one period.
+  const totals = await page.evaluate(async () => {
+    const plans = window.__ddv
+      .getQueryLog()
+      .filter((q) => q.sql.startsWith('WITH base AS MATERIALIZED'))
+      .slice(0, 2);
+    return Promise.all(
+      plans.map(async ({ sql }) => {
+        const result = await window.__ddv.query(sql);
+        return result.rows.reduce((sum, row) => sum + Number(row.m0), 0);
+      }),
+    );
+  });
+  assert.deepEqual(totals, [2, 2]);
   const previous = await page.evaluate(() =>
     window.__ddv.query("SELECT value FROM src WHERE ts < TIMESTAMP '2026-09-22'"),
   );
