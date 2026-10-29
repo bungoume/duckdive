@@ -99,7 +99,10 @@ export function useConnect(
     setUrl((u) => ({
       ...u,
       page: u.page === 'source' && analysisTemplateFor(a.fields) ? 'discover' : u.page,
-      search: { ...u.search, filters: u.search.filters.filter((f) => f.op === 'query' || has(f.field)) },
+      search: {
+        ...u.search,
+        filters: u.search.filters.filter((f) => f.op === 'query' || f.op === 'drilldown' || has(f.field)),
+      },
       discover: {
         ...u.discover,
         ...(u.discover.diff

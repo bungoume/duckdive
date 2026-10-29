@@ -202,7 +202,7 @@ Filters of the type "custom SQL" run verbatim inside DuckDB. Because the URL car
 
 ## Message patterns
 
-"Patterns" on the Discover page groups the values of a text field by their template: numbers, IP addresses, long hex ids and UUIDs are replaced by `<n>`, `<ip>`, `<hex>` and `<uuid>` inside DuckDB (`regexp_replace`), and the rows are counted per remaining text, most frequent first, with an example each. "+" adds a custom SQL filter (`regexp_matches` with the template turned back into an anchored expression) that keeps the lines of that pattern.
+"Patterns" on the Discover page groups the values of a text field by their template: numbers, IP addresses, long hex ids and UUIDs are replaced by `<n>`, `<ip>`, `<hex>` and `<uuid>` inside DuckDB (`regexp_replace`), and the rows are counted per remaining text, most frequent first, with an example each. "+" adds a structured filter using the same template expression as the grouping, so its count and matching rows agree. Analysis drill-downs store their intent and values rather than SQL; shared conditions are compiled against the receiving source schema.
 
 ## Log analysis templates
 
@@ -241,7 +241,7 @@ CloudFront detection also accepts original AWS field names such as `sc-status`, 
 
 ## Difference analysis
 
-On Discover, **Difference analysis** compares the selected time range with the immediately preceding period of the same length, keeping the current query and filters. Sources with date partitions include both periods while the panel is open. The boundary between periods belongs only to the current period; the selected end time is included, as in Discover.
+On Discover, **Difference analysis** compares the selected time range with the immediately preceding period of the same length, keeping the current query and filters. Sources with date partitions include both periods while the panel is open. The boundary between periods belongs only to the current period; the selected end time is excluded, as in Discover.
 
 - **Log patterns** groups messages with numbers, addresses and IDs replaced by placeholders. **Errors only**, enabled initially, selects error/fatal severity or HTTP 5xx. If the source has neither severity nor status fields, it looks for `error`, `exception`, `fatal`, `panic`, `failed`, `failure` or `timeout` in the message. Clear it to compare all logs.
 - **URL paths** groups paths after removing hosts, query strings and fragments; it also reads ALB-style request lines. The field can be changed, and **Errors only** can also be applied here.

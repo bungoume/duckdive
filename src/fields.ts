@@ -15,6 +15,8 @@ export interface Field {
   column: string;
   /** Whether this field is included in free-text search. */
   searchable: boolean;
+  /** Schema-bound measurement metadata; expressions are never restored from saved state. */
+  measurement?: { unit: 's' | 'bytes' | 'count'; rawExpr: string };
 }
 
 export function quoteIdent(name: string): string {

@@ -9,7 +9,6 @@ import type { Compiled, QueryPlan } from '../queryPlans';
 import { createQueryScope } from '../queryScope';
 import type { Filter } from '../sql';
 import type { SearchState } from '../state';
-import { trustSql } from '../trust';
 
 export interface AnalysisPanelProps {
   compiled: Compiled;
@@ -53,7 +52,6 @@ export function AnalysisPanel<T>(
   }, [plan, compiled.error, paused, collapsed, refreshTick, scope]);
   const data = !paused && !compiled.error && result?.plan === plan ? result.data : null;
   const explore: ExploreAnalysis = (filter, sortField) => {
-    if (filter.sql) trustSql(filter.sql);
     props.onExplore(analysisSearch(props.search, compiled, filter), sortField);
   };
   return (

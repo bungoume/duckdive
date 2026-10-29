@@ -168,7 +168,9 @@ export function buildFlowAnalysisQuery(template: VpcFlowTemplate, compiled: Comp
   };
 }
 
-export function flowLogsFilter(template: VpcFlowTemplate, label: string, group?: FlowGroup, rejected = false): Filter {
+export type FlowSelection = Pick<FlowGroup, 'kind' | 'address' | 'port' | 'protocol'>;
+
+export function flowLogsSql(template: VpcFlowTemplate, group?: FlowSelection, rejected = false): string {
   const clauses = [`(${flowEligibleExpr(template)})`];
   if (rejected) clauses.push(`${template.action.expr} = 'REJECT'`);
   if (group?.kind === 'source' || group?.kind === 'destination')
@@ -177,7 +179,17 @@ export function flowLogsFilter(template: VpcFlowTemplate, label: string, group?:
     clauses.push(`(${flowCounterExpr(template.port, 65535)}) IS NOT DISTINCT FROM ${group.port ?? 'NULL'}`);
     clauses.push(`(${flowCounterExpr(template.protocol, 255)}) IS NOT DISTINCT FROM ${group.protocol ?? 'NULL'}`);
   }
-  return { id: newId(), field: '', op: 'query', label, sql: clauses.join(' AND ') };
+  return clauses.join(' AND ');
+}
+
+export function flowLogsFilter(
+  _template: VpcFlowTemplate,
+  label: string,
+  group?: FlowSelection,
+  rejected = false,
+): Filter {
+  const selection = group && { kind: group.kind, address: group.address, port: group.port, protocol: group.protocol };
+  return { id: newId(), field: '', op: 'drilldown', label, drilldown: { kind: 'flow', group: selection, rejected } };
 }
 
 export function flowProtocolLabel(protocol: number | null): string {

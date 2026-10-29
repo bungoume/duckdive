@@ -223,11 +223,14 @@ export function buildTrailAnalysisQuery(template: CloudTrailTemplate, compiled: 
   };
 }
 
-export function trailLogsFilter(
-  template: CloudTrailTemplate,
-  label: string,
-  options: { group?: TrailGroup; errors?: boolean; important?: boolean } = {},
-): Filter {
+export type TrailSelection = Pick<TrailGroup, 'kind' | 'user' | 'source' | 'name' | 'category'>;
+export interface TrailOptions {
+  group?: TrailSelection;
+  errors?: boolean;
+  important?: boolean;
+}
+
+export function trailLogsSql(template: CloudTrailTemplate, options: TrailOptions = {}): string {
   const clauses = [`(${trailEligibleExpr(template)})`];
   const { group } = options;
   if (options.errors) clauses.push(trailErrorExpr(template));
@@ -239,5 +242,17 @@ export function trailLogsFilter(
     clauses.push(equal(textExpr(template.source), group.source), equal(textExpr(template.name), group.name));
     if (group.kind === 'important') clauses.push(equal(trailCategoryExpr(template), group.category));
   }
-  return { id: newId(), field: '', op: 'query', label, sql: clauses.join(' AND ') };
+  return clauses.join(' AND ');
+}
+
+export function trailLogsFilter(_template: CloudTrailTemplate, label: string, options: TrailOptions = {}): Filter {
+  const g = options.group;
+  const group = g && { kind: g.kind, user: g.user, source: g.source, name: g.name, category: g.category };
+  return {
+    id: newId(),
+    field: '',
+    op: 'drilldown',
+    label,
+    drilldown: { kind: 'trail', group, errors: options.errors === true, important: options.important === true },
+  };
 }

@@ -9,7 +9,6 @@ import { CancelledError } from '../net';
 import type { Compiled } from '../queryPlans';
 import { createQueryScope } from '../queryScope';
 import type { DiffState, SearchState } from '../state';
-import { trustSql } from '../trust';
 
 export function DiffPanel(props: {
   settings: DiffState;
@@ -171,8 +170,6 @@ export function DiffPanel(props: {
                           onClick={() => {
                             if (!plan) return;
                             const next = diffDrillDown(plan, row, search);
-                            const filter = next.filters[next.filters.length - 1];
-                            if (filter.sql) trustSql(filter.sql);
                             props.onDrillDown(next);
                           }}
                         >

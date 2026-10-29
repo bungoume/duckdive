@@ -4,6 +4,7 @@ import { cacheSeed } from './cache';
 import { type SeedFile } from './cacheProtocol';
 import { DataProtocol, exec, execAll, getDB, query, type DatabaseAccess } from './duck';
 import { activateSource, type SourceCandidate } from './sourceSession';
+import { bindFieldSemantics } from './fieldSemantics';
 import { describeError } from './errors';
 import { CancelledError, throwIfAborted } from './net';
 import { originPattern } from './permissions';
@@ -559,7 +560,7 @@ export async function attachSource(
         await createView(candidate, cfg, resolveFormat(cfg.format, remote.files), remote.files, captureSelect(cfg));
       }
       progress(t('src.readingSchema'), 'db');
-      const fields = await introspectFields(candidate.view, candidate.database.query);
+      const fields = bindFieldSemantics(await introspectFields(candidate.view, candidate.database.query));
       const timeField = pickTimeField(cfg, fields, view.files);
       // A remote count would read every file. Local counts also validate that the candidate is readable.
       let rowCount: number | null = null;

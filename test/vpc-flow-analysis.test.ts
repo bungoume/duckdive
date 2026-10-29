@@ -1,7 +1,9 @@
+import { drilldownSql } from '../src/drilldown';
 import { describe, expect, it } from 'vitest';
 import { analysisSearch, analysisTemplateFor } from '../src/analysisTemplates';
 import { timeContext } from '../src/datemath';
 import type { Field } from '../src/fields';
+import { bindFieldSemantics } from '../src/fieldSemantics';
 import { compileSearch, docsOrder } from '../src/queryPlans';
 import { restoreSearch } from '../src/stateCodec';
 import { buildFlowAnalysisQuery, flowLogsFilter, type FlowGroup } from '../src/vpcFlowAnalysis';
@@ -110,27 +112,29 @@ describe('VPC Flow Logs analysis', () => {
     const template = templateFor();
     const tcp = flowLogsFilter(template, 'tcp', group);
     const udp = flowLogsFilter(template, 'udp', { ...group, protocol: 17 });
-    expect(tcp.sql).toContain('IS NOT DISTINCT FROM 443');
-    expect(tcp.sql).toContain('IS NOT DISTINCT FROM 6');
-    expect(udp.sql).toContain('IS NOT DISTINCT FROM 17');
-    expect(flowLogsFilter(template, 'unknown', { ...group, port: null, protocol: null }).sql).toMatch(
-      /IS NOT DISTINCT FROM NULL/,
+    expect(drilldownSql(tcp.drilldown, native)).toContain('IS NOT DISTINCT FROM 443');
+    expect(drilldownSql(tcp.drilldown, native)).toContain('IS NOT DISTINCT FROM 6');
+    expect(drilldownSql(udp.drilldown, native)).toContain('IS NOT DISTINCT FROM 17');
+    expect(
+      drilldownSql(flowLogsFilter(template, 'unknown', { ...group, port: null, protocol: null }).drilldown, native),
+    ).toMatch(/IS NOT DISTINCT FROM NULL/);
+    expect(drilldownSql(flowLogsFilter(template, 'zero', { ...group, port: 0 }).drilldown, native)).toContain(
+      'IS NOT DISTINCT FROM 0',
     );
-    expect(flowLogsFilter(template, 'zero', { ...group, port: 0 }).sql).toContain('IS NOT DISTINCT FROM 0');
   });
   it('drills into the exact source and eligibility, escaping addresses and preserving the analyzed search', () => {
     const filter = flowLogsFilter(templateFor(), 'source', { ...group, kind: 'source', address: "odd'address" }, true);
-    expect(filter.sql).toContain("'odd''address'");
-    expect(filter.sql).toContain('"srcaddr"');
-    expect(filter.sql).toContain('"log-status" = \'OK\'');
-    expect(filter.sql).toContain('"action" = \'REJECT\'');
+    expect(drilldownSql(filter.drilldown, native)).toContain("'odd''address'");
+    expect(drilldownSql(filter.drilldown, native)).toContain('"srcaddr"');
+    expect(drilldownSql(filter.drilldown, native)).toContain('"log-status" = \'OK\'');
+    expect(drilldownSql(filter.drilldown, native)).toContain('"action" = \'REJECT\'');
     const next = analysisSearch(search, compiled, filter);
     expect(next.query).toBe(search.query);
     expect(next.range).toEqual({ from: '2026-09-22T11:00:00.000Z', to: '2026-09-22T12:00:00.000Z' });
-    expect(restoreSearch(next).filters[0].disabled).toBe(true);
+    expect(restoreSearch(next).filters[0].disabled).toBeUndefined();
   });
   it('sorts converted byte strings numerically and leaves unrelated sorts alone', () => {
-    const fields = native.map((f) => ({ ...f, kind: 'string' as const }));
+    const fields = bindFieldSemantics(native.map((f) => ({ ...f, kind: 'string' as const })));
     expect(docsOrder([{ field: 'bytes', dir: 'desc' }], fields, null)).toContain('TRY_CAST("bytes" AS DOUBLE)');
     expect(docsOrder([{ field: 'srcaddr', dir: 'asc' }], fields, null)).toBe(' ORDER BY "srcaddr" ASC NULLS LAST');
   });

@@ -2,14 +2,13 @@ import { useMemo } from 'preact/hooks';
 import {
   buildAnalysisQuery,
   cacheResultFilter,
-  errorStatusExpr,
-  responseTimeExpr,
   slowUrlFilter,
   type AnalysisTemplate,
   type LogAnalysisTemplate,
 } from '../analysisTemplates';
 import { t } from '../i18n';
 import { newId, type Filter } from '../sql';
+import type { Drilldown } from '../drilldown';
 import { fmtDuration } from './ui';
 import { AnalysisPanel, type AnalysisPanelProps } from './AnalysisPanel';
 import { CloudTrailAnalysisPanel } from './CloudTrailAnalysisPanel';
@@ -29,7 +28,13 @@ function HttpAnalysisPanel(props: AnalysisPanelProps & { template: AnalysisTempl
   const cloudfront = template.id === 'cloudfront';
   const title = t(cloudfront ? 'analysis.cloudfront.title' : 'analysis.alb.title');
   const plan = useMemo(() => buildAnalysisQuery(template, compiled), [template, compiled]);
-  const sqlFilter = (sql: string, label: string): Filter => ({ id: newId(), field: '', op: 'query', sql, label });
+  const analysisFilter = (drilldown: Drilldown, label: string): Filter => ({
+    id: newId(),
+    field: '',
+    op: 'drilldown',
+    drilldown,
+    label,
+  });
   return (
     <AnalysisPanel {...props} title={title} plan={plan}>
       {(data, explore) => (
@@ -51,7 +56,12 @@ function HttpAnalysisPanel(props: AnalysisPanelProps & { template: AnalysisTempl
                   class="btn small"
                   disabled={!data.clientErrors}
                   onClick={() =>
-                    explore(sqlFilter(errorStatusExpr(template, 4), t('analysis.cloudfront.clientErrors')))
+                    explore(
+                      analysisFilter(
+                        { kind: 'http-status', template: template.id, statusClass: 4 },
+                        t('analysis.cloudfront.clientErrors'),
+                      ),
+                    )
                   }
                 >
                   {t('analysis.cloudfront.clientErrors')}
@@ -70,7 +80,14 @@ function HttpAnalysisPanel(props: AnalysisPanelProps & { template: AnalysisTempl
               <button
                 class="btn small"
                 disabled={!data.errors}
-                onClick={() => explore(sqlFilter(errorStatusExpr(template), t('analysis.alb.errors')))}
+                onClick={() =>
+                  explore(
+                    analysisFilter(
+                      { kind: 'http-status', template: template.id, statusClass: 5 },
+                      t('analysis.alb.errors'),
+                    ),
+                  )
+                }
               >
                 {t('analysis.alb.errors')}
               </button>
@@ -124,7 +141,10 @@ function HttpAnalysisPanel(props: AnalysisPanelProps & { template: AnalysisTempl
                 onClick={() => {
                   if (data.p95Ms !== null)
                     explore(
-                      sqlFilter(`(${responseTimeExpr(template)}) >= ${data.p95Ms}`, t('analysis.alb.slowest')),
+                      analysisFilter(
+                        { kind: 'http-latency', template: template.id, minMs: data.p95Ms },
+                        t('analysis.alb.slowest'),
+                      ),
                       template.duration.name,
                     );
                 }}

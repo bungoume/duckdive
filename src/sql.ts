@@ -6,6 +6,7 @@ import { findField } from './fields';
 import { t } from './i18n';
 import { getSettings } from './settings';
 import { pad } from './util';
+import { drilldownSql, type Drilldown } from './drilldown';
 
 export const VIEW = 'src';
 
@@ -151,7 +152,7 @@ export function niceStep(raw: number): number {
 }
 
 export type FilterOp =
-  'is' | 'is_not' | 'is_one_of' | 'is_not_one_of' | 'exists' | 'does_not_exist' | 'between' | 'query';
+  'is' | 'is_not' | 'is_one_of' | 'is_not_one_of' | 'exists' | 'does_not_exist' | 'between' | 'query' | 'drilldown';
 
 export interface Filter {
   id: string;
@@ -165,6 +166,7 @@ export interface Filter {
   disabled?: boolean;
   /** Raw SQL for 'query' (custom) filters */
   sql?: string;
+  drilldown?: Drilldown;
   /** Label for custom filters */
   label?: string;
   /** Custom SQL that came from a URL and was not written in this browser: kept disabled until reviewed */
@@ -197,6 +199,8 @@ export function filterToSQL(fl: Filter, fields: Field[], context = timeContext()
   let sql: string;
   if (fl.op === 'query') {
     sql = fl.sql ?? 'TRUE';
+  } else if (fl.op === 'drilldown') {
+    sql = drilldownSql(fl.drilldown, fields);
   } else {
     const f = findField(fields, fl.field);
     if (!f) return null;
@@ -270,6 +274,7 @@ export function describeFilter(fl: Filter): string {
       return `${neg}${fl.field}: ${t('flt.op.does_not_exist')}`;
     case 'between':
       return `${neg}${fl.field}: ${t('flt.desc.between', { from: fl.from ?? '*', to: fl.to ?? '*' })}`;
+    case 'drilldown':
     case 'query':
       return `${neg}${fl.label ?? fl.sql ?? ''}`;
   }

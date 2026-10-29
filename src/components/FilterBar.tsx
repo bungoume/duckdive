@@ -179,6 +179,7 @@ export function FilterBar(props: { filters: Filter[]; fields: Field[]; onChange:
           ) : (
             <div class="menu">
               <button
+                disabled={f.op === 'drilldown'}
                 onClick={() => {
                   setMenu(null);
                   setEditing(f.id);

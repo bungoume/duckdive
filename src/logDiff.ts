@@ -3,7 +3,8 @@ import type { Field } from './fields';
 import { findField } from './fields';
 import { templateExpr } from './patterns';
 import { compileSearch, type Compiled, type QueryPlan } from './queryPlans';
-import { lit, newId, tsLit, VIEW, type Filter } from './sql';
+import { newId, tsLit, VIEW, type Filter } from './sql';
+import type { Drilldown } from './drilldown';
 import type { DiffState, SearchState } from './state';
 
 export interface DiffRow {
@@ -25,6 +26,7 @@ export interface DiffPlan extends QueryPlan<DiffResult> {
   /** The exact grouping expression also defines drill-down membership. */
   groupExpr: string;
   errorWhere: string;
+  drilldown: Omit<Extract<Drilldown, { kind: 'diff' }>, 'value'>;
 }
 
 export function defaultDiffField(fields: Field[], mode: DiffState['mode']): Field | null {
@@ -140,6 +142,7 @@ export function buildDiffQuery(
     previousRange,
     groupExpr,
     errorWhere,
+    drilldown: { kind: 'diff', field: field.name, mode: settings.mode, errorsOnly: settings.errorsOnly },
     read(rows) {
       return {
         currentTotal: Number(rows[0]?.current_total ?? 0),
@@ -164,9 +167,9 @@ export function diffDrillDown(plan: DiffPlan, row: DiffRow, search: SearchState)
   const filter: Filter = {
     id: newId(),
     field: '',
-    op: 'query',
+    op: 'drilldown',
     label: row.value,
-    sql: `(${plan.groupExpr}) = ${lit(row.value)} AND (${plan.errorWhere})`,
+    drilldown: { ...plan.drilldown, value: row.value },
   };
   return { ...search, range: plan.currentRange, filters: [...search.filters, filter] };
 }

@@ -15,6 +15,7 @@ import {
   type MetricDef,
 } from './state';
 import { quarantineFilters } from './trust';
+import { parseDrilldown } from './drilldown';
 
 // ---------- validation of state that arrives from a URL or from localStorage ----------
 //
@@ -37,6 +38,7 @@ const FILTER_OPS: readonly FilterOp[] = [
   'does_not_exist',
   'between',
   'query',
+  'drilldown',
 ];
 const CHARTS: readonly ChartType[] = ['area', 'line', 'bar', 'table', 'metric'];
 const AGGS: readonly MetricAgg[] = [
@@ -76,6 +78,7 @@ function sanitizeFilters(raw: unknown): Filter[] {
     if (f.op === 'query') {
       f.sql = isStr(item.sql) ? item.sql : '';
     }
+    if (f.op === 'drilldown') f.drilldown = parseDrilldown(item.drilldown);
     out.push(f);
   }
   return out;

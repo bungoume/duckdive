@@ -1,3 +1,4 @@
+import { drilldownSql } from '../src/drilldown';
 import { describe, expect, it } from 'vitest';
 import { timeContext } from '../src/datemath';
 import type { Field } from '../src/fields';
@@ -47,9 +48,11 @@ describe('difference analysis boundaries and persistence', () => {
     );
     expect(next.range).toEqual(plan.currentRange);
     expect(next.query).toBe(search.query);
-    expect(next.filters[0].sql).toBe(`(${plan.groupExpr}) = 'user''s error <n>' AND (${plan.errorWhere})`);
-    // An external copy remains subject to the existing custom SQL trust gate.
-    expect(restoreSearch(next).filters[0].disabled).toBe(true);
+    expect(drilldownSql(next.filters[0].drilldown, fields)).toBe(
+      `(${plan.groupExpr}) = 'user''s error <n>' AND (${plan.errorWhere})`,
+    );
+    // Structured conditions survive an external copy without carrying executable SQL.
+    expect(restoreSearch(next).filters[0].disabled).toBeUndefined();
   });
 
   it('chooses known message/URL fields and explicit error attributes before text heuristics', () => {

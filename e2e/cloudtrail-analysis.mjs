@@ -162,9 +162,9 @@ try {
     assert.equal(await page.locator('table.docs > tbody > tr').count(), count);
   };
   const assertMetrics = async () => {
-    assert.equal(await metric('errors').textContent(), '25.00%');
+    assert.equal(await metric('errors').textContent(), '26.67%');
     assert.equal(await metric('important').textContent(), '7');
-    assert.match(await page.locator('.analysis-template').innerText(), /4 errors \/ 16 API call records/);
+    assert.match(await page.locator('.analysis-template').innerText(), /4 errors \/ 15 API call records/);
     assert.match(await page.locator('.analysis-template').innerText(), /4 non-API or unclassified records excluded/);
     assert.deepEqual((await row('user', alice.arn).locator('td').allTextContents()).slice(1, 3), ['4', '2']);
     assert.deepEqual(
@@ -201,7 +201,7 @@ try {
   await search();
   await drill('user', "222222222222 / o'connor", 1, true);
   await search();
-  await drill('user', 'Unknown user', 3);
+  await drill('user', 'Unknown user', 2);
   await search();
   await drill('api', 'iam.amazonaws.com / AttachRolePolicy', 2);
   await search();
@@ -254,6 +254,7 @@ try {
   await open({ ...cfg, naming: 'otel' });
   await assertMetrics();
   await drill('important', 'iam.amazonaws.com / AttachRolePolicy', 2);
+  await page.evaluate(() => localStorage.removeItem('ddv.trustedSql'));
   await page.reload();
   await waitReady(page);
   await settled(page);
@@ -272,7 +273,7 @@ try {
   await settled(page);
   assert.equal(await hits(), '12');
   console.log(
-    'ok CloudTrail: collapse/refresh, Parquet, OTel, trusted restore, optional fields, independent ranking limits',
+    'ok CloudTrail: collapse/refresh, Parquet, OTel, shared structured filters, optional fields, independent ranking limits',
   );
 
   await open(cfg);

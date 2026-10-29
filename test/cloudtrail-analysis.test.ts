@@ -1,3 +1,4 @@
+import { drilldownSql } from '../src/drilldown';
 import { describe, expect, it } from 'vitest';
 import { analysisSearch, analysisTemplateFor } from '../src/analysisTemplates';
 import { buildTrailAnalysisQuery, trailLogsFilter, type TrailGroup } from '../src/cloudTrailAnalysis';
@@ -89,25 +90,28 @@ describe('CloudTrail analysis', () => {
       group: { ...group, kind: 'important', category: 'permissions' },
       errors: true,
     });
-    expect(filter.sql).toContain("IS NOT DISTINCT FROM 'iam.amazonaws.com'");
-    expect(filter.sql).toContain("IS NOT DISTINCT FROM 'AttachRolePolicy'");
-    expect(filter.sql).toContain("IS NOT DISTINCT FROM 'permissions'");
-    expect(filter.sql).toContain('"eventType" = \'AwsApiCall\'');
-    expect(filter.sql).toContain('trim("errorCode")');
-    expect(filter.sql).toContain('trim("errorMessage")');
+    expect(drilldownSql(filter.drilldown, native)).toContain("IS NOT DISTINCT FROM 'iam.amazonaws.com'");
+    expect(drilldownSql(filter.drilldown, native)).toContain("IS NOT DISTINCT FROM 'AttachRolePolicy'");
+    expect(drilldownSql(filter.drilldown, native)).toContain("IS NOT DISTINCT FROM 'permissions'");
+    expect(drilldownSql(filter.drilldown, native)).toContain('"eventType" = \'AwsApiCall\'');
+    expect(drilldownSql(filter.drilldown, native)).toContain('trim("errorCode")');
+    expect(drilldownSql(filter.drilldown, native)).toContain('trim("errorMessage")');
   });
   it('escapes quoted identities and keeps unknown groups addressable while preserving the search', () => {
     const filter = trailLogsFilter(templateFor(), 'user', {
       group: { ...group, kind: 'user', user: "111 / o'connor" },
     });
-    expect(filter.sql).toContain("'111 / o''connor'");
-    expect(trailLogsFilter(templateFor(), 'unknown', { group: { ...group, kind: 'user', user: null } }).sql).toContain(
-      'IS NOT DISTINCT FROM NULL',
-    );
+    expect(drilldownSql(filter.drilldown, native)).toContain("'111 / o''connor'");
+    expect(
+      drilldownSql(
+        trailLogsFilter(templateFor(), 'unknown', { group: { ...group, kind: 'user', user: null } }).drilldown,
+        native,
+      ),
+    ).toContain('IS NOT DISTINCT FROM NULL');
     const next = analysisSearch(search, compiled, filter);
     expect(next.query).toBe(search.query);
     expect(next.range).toEqual({ from: '2026-09-22T11:00:00.000Z', to: '2026-09-22T12:00:00.000Z' });
-    expect(restoreSearch(next).filters[0].disabled).toBe(true);
+    expect(restoreSearch(next).filters[0].disabled).toBeUndefined();
     expect(docsOrder([{ field: 'eventName', dir: 'asc' }], native, null)).toBe(' ORDER BY "eventName" ASC NULLS LAST');
   });
 });

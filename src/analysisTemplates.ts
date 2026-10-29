@@ -3,7 +3,7 @@ import { vpcFlowTemplateFor, type VpcFlowTemplate } from './vpcFlowAnalysis';
 import { findField, type Field } from './fields';
 import { reqLine } from './formats/shared';
 import type { Compiled, QueryPlan } from './queryPlans';
-import { lit, newId, VIEW, type Filter } from './sql';
+import { newId, VIEW, type Filter } from './sql';
 import type { SearchState } from './state';
 
 /** Built-in analysis templates bind to the connected schema, including converted files. */
@@ -172,15 +172,12 @@ export function errorStatusExpr(template: AnalysisTemplate, statusClass: 4 | 5 =
 
 /** Use the same eligibility and outcomes as the displayed cache-hit ratio. */
 export function cacheResultFilter(template: AnalysisTemplate, outcome: 'hit' | 'miss', label: string): Filter {
-  const cache = template.cache;
   return {
     id: newId(),
     field: '',
-    op: 'query',
+    op: 'drilldown',
     label,
-    sql: cache
-      ? `(${cache.eligibleExpr}) AND ${cache.result.expr} IN (${outcome === 'hit' ? "'Hit', 'RefreshHit'" : "'Miss'"})`
-      : 'FALSE',
+    drilldown: { kind: 'http-cache', template: template.id, outcome },
   };
 }
 
@@ -264,9 +261,9 @@ export function slowUrlFilter(template: AnalysisTemplate, row: SlowUrl): Filter 
   return {
     id: newId(),
     field: '',
-    op: 'query',
+    op: 'drilldown',
     label: `${row.method ?? ''} ${row.url}`.trim(),
-    sql: `(${template.urlExpr}) = ${lit(row.url)} AND (${template.methodExpr}) IS NOT DISTINCT FROM ${row.method === null ? 'NULL' : lit(row.method)}`,
+    drilldown: { kind: 'http-url', template: template.id, url: row.url, method: row.method },
   };
 }
 

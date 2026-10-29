@@ -3,10 +3,8 @@ import { describeError } from '../errors';
 import type { Field } from '../fields';
 import { t } from '../i18n';
 import { CancelledError } from '../net';
-import { templateFilterSql } from '../patterns';
 import { fetchPatterns, type LogPattern } from '../queries';
 import { newId, type Filter } from '../sql';
-import { trustSql } from '../trust';
 
 /** The text field worth analysing first: message-like names, else the first string field. */
 export function defaultPatternField(fields: Field[]): Field | null {
@@ -48,9 +46,13 @@ export function PatternsPanel(props: {
 
   const filterFor = (p: LogPattern) => {
     if (!field) return;
-    const sql = templateFilterSql(field.expr, p.tpl);
-    trustSql(sql);
-    props.onFilter({ id: newId(), field: '', op: 'query', sql, label: p.tpl });
+    props.onFilter({
+      id: newId(),
+      field: field.name,
+      op: 'drilldown',
+      label: p.tpl,
+      drilldown: { kind: 'pattern', field: field.name, value: p.tpl },
+    });
   };
 
   return (

@@ -1,3 +1,4 @@
+import { drilldownSql } from '../src/drilldown';
 import { describe, expect, it } from 'vitest';
 import {
   analysisSearch,
@@ -94,15 +95,15 @@ describe('built-in ALB analysis templates', () => {
       clientErrors: 0,
       p95Ms: 900,
     });
-    expect(filter.sql).toContain("'https://api.example/o''hare'");
-    expect(filter.sql).toContain(`(${template.urlExpr})`);
-    expect(filter.sql).toContain(`(${template.methodExpr}) IS NOT DISTINCT FROM 'GET'`);
+    expect(drilldownSql(filter.drilldown, native)).toContain("'https://api.example/o''hare'");
+    expect(drilldownSql(filter.drilldown, native)).toContain(`(${template.urlExpr})`);
+    expect(drilldownSql(filter.drilldown, native)).toContain(`(${template.methodExpr}) IS NOT DISTINCT FROM 'GET'`);
     const prior = { id: 'previous', field: 'elb_status_code', op: 'exists' as const };
     const next = analysisSearch({ ...search, filters: [prior] }, compiled, filter);
     expect(next.query).toBe(search.query);
     expect(next.filters).toEqual([prior, filter]);
     expect(next.range).toEqual({ from: '2026-09-22T11:00:00.000Z', to: '2026-09-22T12:00:00.000Z' });
-    expect(restoreSearch(next).filters[1].disabled).toBe(true);
+    expect(restoreSearch(next).filters[1].disabled).toBeUndefined();
   });
 
   it('keeps null methods addressable in an OpenTelemetry source', () => {
@@ -116,7 +117,7 @@ describe('built-in ALB analysis templates', () => {
       clientErrors: 0,
       p95Ms: 0,
     });
-    expect(filter.sql).toContain('IS NOT DISTINCT FROM NULL');
+    expect(drilldownSql(filter.drilldown, otel)).toContain('IS NOT DISTINCT FROM NULL');
   });
 });
 
@@ -162,10 +163,12 @@ describe('CloudFront analysis templates', () => {
     expect(plan.sql).toContain(`WHERE ${compiled.where}`);
     for (const outcome of ['hit', 'miss'] as const) {
       const filter = cacheResultFilter(template, outcome, outcome);
-      expect(filter.sql).toContain(template.cache!.eligibleExpr);
+      expect(drilldownSql(filter.drilldown, cloudfront)).toContain(template.cache!.eligibleExpr);
       expect(plan.sql).toContain(template.cache!.eligibleExpr);
-      expect(filter.sql).toContain(outcome === 'hit' ? "'Hit', 'RefreshHit'" : "'Miss'");
-      expect(restoreSearch(analysisSearch(search, compiled, filter)).filters[0].disabled).toBe(true);
+      expect(drilldownSql(filter.drilldown, cloudfront)).toContain(
+        outcome === 'hit' ? "'Hit', 'RefreshHit'" : "'Miss'",
+      );
+      expect(restoreSearch(analysisSearch(search, compiled, filter)).filters[0].disabled).toBeUndefined();
     }
   });
 
@@ -219,7 +222,7 @@ describe('CloudFront analysis templates', () => {
       clientErrors: 1,
       p95Ms: 500,
     });
-    expect(filter.sql).toContain("'https://cdn.example/o''hare'");
+    expect(drilldownSql(filter.drilldown, cloudfrontOtel)).toContain("'https://cdn.example/o''hare'");
     for (const expr of [
       '"server.address"',
       '"aws.cloudfront.domain"',
@@ -227,8 +230,8 @@ describe('CloudFront analysis templates', () => {
       '"url.path"',
       '"http.request.method"',
     ])
-      expect(filter.sql).toContain(expr);
-    expect(filter.sql).not.toContain('url.query');
+      expect(drilldownSql(filter.drilldown, cloudfrontOtel)).toContain(expr);
+    expect(drilldownSql(filter.drilldown, cloudfrontOtel)).not.toContain('url.query');
     expect(errorStatusExpr(template, 4)).toContain('BETWEEN 400 AND 499');
   });
 });
