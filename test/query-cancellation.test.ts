@@ -30,6 +30,28 @@ beforeEach(() => {
 });
 
 describe('query cancellation', () => {
+  it.each([{ maxRows: 1 }, { maxBytes: 10 }])(
+    'bounds SQL preview results with %j and leaves the queue usable',
+    async (options) => {
+      connection.send.mockImplementationOnce(async () =>
+        (async function* () {
+          yield {
+            schema: { fields: [{ name: 'v' }] },
+            *[Symbol.iterator]() {
+              yield { v: 'a' };
+              yield { v: 'b' };
+            },
+          };
+        })(),
+      );
+      const result = await query('preview', undefined, options);
+      expect(result.rows).toEqual([{ v: 'a' }]);
+      expect(result.truncated).toBe(true);
+      expect(connection.cancelSent).toHaveBeenCalledOnce();
+      await query('next');
+      expect(connection.send.mock.lastCall).toEqual(['next']);
+    },
+  );
   it('skips cancelled queued SQL and still runs the next owner', async () => {
     let release!: () => void;
     connection.query.mockImplementationOnce(

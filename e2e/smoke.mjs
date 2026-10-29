@@ -659,6 +659,18 @@ await step('sql-page', async () => {
   const rows = await page.locator('.sql-result tbody tr').count();
   console.log(`     heads=${heads.join('|')} rows=${rows}`);
   if (heads.join('|') !== 'level|n' || !rows) throw new Error('no result table');
+  for (const sql of ['SELECT * FROM range(12000)', "SELECT repeat('x', 17000000) AS value"]) {
+    await page.fill('.sql-text', sql);
+    await page.press('.sql-text', 'Control+Enter');
+    await settled(page);
+    if (!(await page.locator('.sql-result .alert.warn').count())) throw new Error('preview limit was not shown');
+  }
+  // Cancelling a bounded preview must leave the connection usable by the next query.
+  await page.fill('.sql-text', 'SELECT 42 AS answer');
+  await page.press('.sql-text', 'Control+Enter');
+  await settled(page);
+  if ((await page.locator('.sql-result tbody td').textContent()) !== '42')
+    throw new Error('query after a bounded preview failed');
   // Export accepts the same terminated SELECT as the editor, including Unicode and comments.
   for (const sql of [
     "SELECT '日本;語' AS value; -- done",

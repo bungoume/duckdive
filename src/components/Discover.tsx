@@ -134,6 +134,7 @@ export function Discover(props: {
     const run = scope.start(setBusy);
     setBusy(true);
     setError(null);
+    setCount(null);
     const t0 = performance.now();
     void (async () => {
       try {
@@ -141,7 +142,22 @@ export function Discover(props: {
         // excludes NULL times), so the separate count(*) scan is only needed without one.
         const withHistogram = !!(timeExpr && interval);
         const withSplit = withHistogram && !!breakdownField;
-        const [n, b, v, d] = await Promise.all([
+        const d = await fetchDocs(
+          compiled.where,
+          timeExpr,
+          fields,
+          discover.sort,
+          discover.columns,
+          PAGE,
+          0,
+          'desc',
+          run.signal,
+        );
+        if (!run.isCurrent()) return;
+        setDocs(d.docs);
+        setDocsSql(d.sql);
+        setResultSeq((s) => s + 1);
+        const [n, b, v] = await Promise.all([
           withHistogram ? Promise.resolve(null) : fetchCount(compiled.where, run.signal),
           withHistogram && !withSplit
             ? fetchHistogram(compiled.where, timeExpr, interval, tzOffset, run.signal, compiled.context)
@@ -159,7 +175,6 @@ export function Discover(props: {
                 compiled.context,
               )
             : Promise.resolve(null),
-          fetchDocs(compiled.where, timeExpr, fields, discover.sort, discover.columns, PAGE, 0, 'desc', run.signal),
         ]);
         if (!run.isCurrent()) return;
         setCount(
@@ -170,9 +185,6 @@ export function Discover(props: {
         );
         setBuckets(b);
         setSplit(v);
-        setDocs(d.docs);
-        setDocsSql(d.sql);
-        setResultSeq((s) => s + 1);
         setElapsed(performance.now() - t0);
       } catch (e) {
         if (run.isCurrent() && !(e instanceof CancelledError)) setError(withCacheHint(describeError(e)));
@@ -286,6 +298,7 @@ export function Discover(props: {
           selected={discover.columns}
           where={compiled.where}
           mode="discover"
+          paused={paused || !!compiled.error}
           onToggleColumn={toggleColumn}
           onAddFilter={addFilter}
           onVisualize={props.onVisualizeField}
@@ -456,6 +469,7 @@ export function Discover(props: {
                 onField={setPatternFieldName}
                 onFilter={(f) => setFilters([...search.filters, f])}
                 refreshTick={refreshTick}
+                paused={paused || !!compiled.error}
               />
             </div>
           )}
@@ -475,6 +489,7 @@ export function Discover(props: {
                   hasTime={!!timeExpr}
                   timeFieldName={props.timeField?.name ?? null}
                   timeExpr={timeExpr}
+                  paused={paused || !!compiled.error}
                   sort={discover.sort}
                   onSort={onSort}
                   onRemoveColumn={toggleColumn}

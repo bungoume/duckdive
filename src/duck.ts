@@ -2,6 +2,7 @@ import * as duckdb from '@duckdb/duckdb-wasm';
 import { CancelledError, throwIfAborted } from './net';
 import { cacheWorkerPort } from './cache';
 import CacheWorker from './worker/duckdb-cache-worker?worker';
+import { invalidateQueries } from './queryEpoch';
 
 export type Row = Record<string, unknown>;
 
@@ -129,6 +130,13 @@ export interface QueryResult {
   rows: Row[];
   columns: string[];
   ms: number;
+  truncated?: boolean;
+}
+
+export interface QueryOptions {
+  maxRows?: number;
+  /** Limit serialized preview bytes, in addition to the row cap. */
+  maxBytes?: number;
 }
 
 const queryLog: { sql: string; ms: number; error?: string }[] = [];
@@ -152,7 +160,7 @@ function enqueue<T>(fn: () => Promise<T>): Promise<T> {
   return p;
 }
 
-export async function query(sql: string, signal?: AbortSignal): Promise<QueryResult> {
+export async function query(sql: string, signal?: AbortSignal, options: QueryOptions = {}): Promise<QueryResult> {
   const gen = generation;
   return enqueue(async () => {
     if (gen !== generation) throw new CancelledError();
@@ -169,9 +177,30 @@ export async function query(sql: string, signal?: AbortSignal): Promise<QueryRes
       const reader = await c.send(sql);
       const rows: Row[] = [];
       let columns: string[] = [];
+      let bytes = 0;
+      let truncated = false;
       for await (const batch of reader as unknown as AsyncIterable<ArrowTableLike>) {
         if (!columns.length) columns = batch.schema.fields.map((f) => f.name);
-        rows.push(...tableToRows(batch));
+        for (const value of batch) {
+          if (rows.length >= (options.maxRows ?? Infinity)) {
+            truncated = true;
+            break;
+          }
+          const row: Row = {};
+          for (const field of batch.schema.fields) row[field.name] = toPlain(value[field.name], field.type);
+          if (options.maxBytes !== undefined) {
+            bytes += new TextEncoder().encode(JSON.stringify(row)).byteLength;
+            if (bytes > options.maxBytes) {
+              truncated = true;
+              break;
+            }
+          }
+          rows.push(row);
+        }
+        if (truncated) {
+          await c.cancelSent();
+          break;
+        }
       }
       if (!columns.length) {
         const sch = (reader as unknown as { schema?: { fields: { name: string }[] } }).schema;
@@ -183,7 +212,7 @@ export async function query(sql: string, signal?: AbortSignal): Promise<QueryRes
       const ms = performance.now() - t0;
       queryLog.unshift({ sql, ms });
       if (queryLog.length > 50) queryLog.pop();
-      return { rows, columns, ms };
+      return { rows, columns, ms, ...(truncated ? { truncated: true } : {}) };
     } catch (e) {
       const ms = performance.now() - t0;
       if (gen !== generation || signal?.aborted || /cancel|interrupt/i.test(String(e))) {
@@ -235,6 +264,7 @@ export async function execAll(
  * queued ones are rejected, the running one is interrupted between execution steps.
  */
 export async function cancelAllQueries(maxWaitMs = 10_000): Promise<void> {
+  invalidateQueries();
   generation++;
   if (!conn) return;
   const t0 = performance.now();

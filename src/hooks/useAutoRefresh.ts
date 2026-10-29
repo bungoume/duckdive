@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { queriesRunning } from '../duck';
 
 /**
  * A counter that advances every `intervalMs` while `enabled`; the pages re-run their search on
@@ -10,7 +11,7 @@ export function useAutoRefresh(intervalMs: number, enabled: boolean, busy: { cur
   useEffect(() => {
     if (!intervalMs || !enabled) return;
     const id = setInterval(() => {
-      if (document.hidden || busy.current) return;
+      if (document.hidden || busy.current || queriesRunning() > 0) return;
       setTick((n) => n + 1);
     }, intervalMs);
     return () => clearInterval(id);

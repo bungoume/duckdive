@@ -42,7 +42,10 @@ describe('SQL keyboard execution', () => {
         expect(run).not.toHaveBeenCalled();
         expect(onBusy).not.toHaveBeenCalled();
       } else {
-        expect(run).toHaveBeenCalledExactlyOnceWith('SELECT * FROM src LIMIT 100', expect.any(AbortSignal));
+        expect(run).toHaveBeenCalledExactlyOnceWith('SELECT * FROM src LIMIT 100', expect.any(AbortSignal), {
+          maxRows: 10000,
+          maxBytes: 16 * 1024 * 1024,
+        });
         expect(onBusy).toHaveBeenCalledWith(true);
       }
     }

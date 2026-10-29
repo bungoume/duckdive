@@ -31,6 +31,7 @@ interface Result {
   rows: Row[];
   ms: number;
   sql: string;
+  truncated?: boolean;
 }
 
 /** The SQL page: one statement over the source view, its rows as a table, downloads of the result. */
@@ -74,9 +75,9 @@ export function SqlPage(props: {
     setError(null);
     setShowAll(false);
     try {
-      const r = await query(sql, run.signal);
+      const r = await query(sql, run.signal, { maxRows: 10000, maxBytes: 16 * 1024 * 1024 });
       if (!run.isCurrent()) return;
-      setResult({ columns: r.columns, rows: r.rows, ms: r.ms, sql });
+      setResult({ columns: r.columns, rows: r.rows, ms: r.ms, sql, truncated: r.truncated });
       setHistory(rememberHistory(LS_SQL_HISTORY, sql, history));
     } catch (e) {
       if (run.isCurrent() && !(e instanceof CancelledError)) setError(describeError(e));
@@ -178,6 +179,7 @@ export function SqlPage(props: {
                 </button>
               ))}
             </div>
+            {result.truncated && <p class="alert warn">{t('sql.previewLimit')}</p>}
             <table class="data">
               <thead>
                 <tr>

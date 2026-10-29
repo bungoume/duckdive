@@ -13,7 +13,13 @@ import { fmtValue } from './ui';
 const STEP = 5;
 
 /** The records around one in time, whatever the query and filters: some before, those at the same time, some after. */
-export function ContextView(props: { ts: number; fields: Field[]; timeExpr: string; timeFieldName: string | null }) {
+export function ContextView(props: {
+  ts: number;
+  fields: Field[];
+  timeExpr: string;
+  timeFieldName: string | null;
+  paused?: boolean;
+}) {
   const [before, setBefore] = useState(STEP);
   const [after, setAfter] = useState(STEP);
   const [rows, setRows] = useState<{ before: Doc[]; same: Doc[]; after: Doc[] } | null>(null);
@@ -21,21 +27,34 @@ export function ContextView(props: { ts: number; fields: Field[]; timeExpr: stri
   const { ts, fields, timeExpr } = props;
 
   useEffect(() => {
+    if (props.paused) return;
     let alive = true;
+    const controller = new AbortController();
     // the row's time is known to the millisecond: "same time" is that millisecond
     const at = tsLit(new Date(ts));
     const next = tsLit(new Date(ts + 1));
     Promise.all([
-      fetchDocs(`${timeExpr} < ${at}`, timeExpr, fields, [], [], before, 0, 'desc'),
-      fetchDocs(`${timeExpr} >= ${at} AND ${timeExpr} < ${next}`, timeExpr, fields, [], [], 50, 0, 'asc'),
-      fetchDocs(`${timeExpr} >= ${next}`, timeExpr, fields, [], [], after, 0, 'asc'),
+      fetchDocs(`${timeExpr} < ${at}`, timeExpr, fields, [], [], before, 0, 'desc', controller.signal),
+      fetchDocs(
+        `${timeExpr} >= ${at} AND ${timeExpr} < ${next}`,
+        timeExpr,
+        fields,
+        [],
+        [],
+        50,
+        0,
+        'asc',
+        controller.signal,
+      ),
+      fetchDocs(`${timeExpr} >= ${next}`, timeExpr, fields, [], [], after, 0, 'asc', controller.signal),
     ])
       .then(([b, s, a]) => alive && setRows({ before: [...b.docs].reverse(), same: s.docs, after: a.docs }))
       .catch((e) => alive && !(e instanceof CancelledError) && setError(describeError(e)));
     return () => {
       alive = false;
+      controller.abort();
     };
-  }, [ts, timeExpr, fields, before, after]);
+  }, [ts, timeExpr, fields, before, after, props.paused]);
 
   const row = (d: Doc, cls: string, i: number) => (
     <tr key={`${cls}${i}`} class={cls}>

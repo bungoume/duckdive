@@ -9,6 +9,7 @@ export function FieldSidebar(props: {
   selected: string[];
   where: string;
   mode: 'discover' | 'visualize';
+  paused?: boolean;
   onToggleColumn?: (name: string) => void;
   onAddFilter: (field: string, value: string | null, negate: boolean) => void;
   onVisualize?: (field: Field) => void;
@@ -25,15 +26,16 @@ export function FieldSidebar(props: {
   useEffect(() => {
     setTops(null);
     setStats(null);
-    if (!open) return;
+    if (!open || props.paused) return;
     const f = props.fields.find((x) => x.name === open);
     if (!f || f.kind === 'object') return;
     let alive = true;
+    const controller = new AbortController();
     setLoading(true);
     // numbers get a summary and a small distribution on top of their most frequent values
     Promise.all([
-      fetchTopValues(props.where, f),
-      f.kind === 'number' ? fetchNumberStats(props.where, f) : Promise.resolve(null),
+      fetchTopValues(props.where, f, 5, controller.signal),
+      f.kind === 'number' ? fetchNumberStats(props.where, f, 10, controller.signal) : Promise.resolve(null),
     ])
       .then(([r, st]) => {
         if (!alive) return;
@@ -44,8 +46,9 @@ export function FieldSidebar(props: {
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
+      controller.abort();
     };
-  }, [open, props.where, props.fields]);
+  }, [open, props.where, props.fields, props.paused]);
 
   // the details popover closes on a click anywhere else (a click on a field item is handled by the item itself)
   useEffect(() => {

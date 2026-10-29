@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { analysisSearch } from '../analysisTemplates';
-import { query } from '../duck';
+import { readQuery as query } from '../queryExecutor';
 import { describeError } from '../errors';
 import { t } from '../i18n';
 import { CancelledError } from '../net';

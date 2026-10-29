@@ -24,6 +24,7 @@ function DocDetail(props: {
   fields: Field[];
   columns: string[];
   timeExpr: string | null;
+  paused?: boolean;
   timeFieldName: string | null;
   onFilter: (field: string, value: string | null, negate: boolean) => void;
   onExists: (field: string) => void;
@@ -64,6 +65,7 @@ function DocDetail(props: {
           ts={props.doc.ts!}
           fields={props.fields}
           timeExpr={props.timeExpr!}
+          paused={props.paused}
           timeFieldName={props.timeFieldName}
         />
       ) : tab === 'json' ? (
@@ -145,6 +147,7 @@ export function DocTable(props: {
   timeFieldName: string | null;
   /** SQL of the time field (the Context tab needs it); null without a time field */
   timeExpr: string | null;
+  paused?: boolean;
   sort: { field: string; dir: SortDir }[];
   onSort: (field: string) => void;
   onRemoveColumn: (name: string) => void;
@@ -276,6 +279,7 @@ export function DocTable(props: {
                     fields={props.fields}
                     columns={cols}
                     timeExpr={props.timeExpr}
+                    paused={props.paused}
                     timeFieldName={props.timeFieldName}
                     onFilter={props.onFilter}
                     onExists={props.onExists}

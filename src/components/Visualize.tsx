@@ -249,7 +249,14 @@ export function Visualize(props: {
       </div>
       {busy && <div class="loading-bar" />}
       <div class="visualize">
-        <FieldSidebar fields={fields} selected={[]} where={compiled.where} mode="visualize" onAddFilter={addFilter} />
+        <FieldSidebar
+          fields={fields}
+          selected={[]}
+          where={compiled.where}
+          mode="visualize"
+          paused={paused || !!compiled.error}
+          onAddFilter={addFilter}
+        />
         <div class="center">
           <div class="canvas">
             <div class="vis-panel">

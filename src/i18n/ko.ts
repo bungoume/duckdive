@@ -291,6 +291,7 @@ export const ko: Messages = {
   'sql.noHistory': '아직 실행한 문이 없습니다.',
   'sql.hint':
     '연결된 소스를 담은 뷰 {view}에 대해 한 문을 실행합니다. 결과는 이 컴퓨터를 벗어나지 않습니다. {key}로 실행합니다.',
+  'sql.previewLimit': '미리보기는 10,000행 또는 16 MB로 제한됩니다. LIMIT를 추가하거나 전체 결과를 다운로드하세요.',
   'sql.rows': '{n}행 · {ms} ms',
   'sql.showAll': '전체 {n}행 표시',
 

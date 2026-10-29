@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { formatLocal } from '../datemath';
-import { query } from '../duck';
+import { readQuery as query } from '../queryExecutor';
 import { describeError } from '../errors';
 import { findField, type Field } from '../fields';
 import { t } from '../i18n';

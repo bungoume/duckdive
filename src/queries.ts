@@ -1,4 +1,4 @@
-import { query } from './duck';
+import { readQuery as query } from './queryExecutor';
 import type { Field } from './fields';
 import { templateExpr } from './patterns';
 import { VIEW, bucketExpr, niceStep, type Interval } from './sql';
@@ -79,12 +79,14 @@ export async function fetchTopValues(
   where: string,
   f: Field,
   size = 5,
+  signal?: AbortSignal,
 ): Promise<{ values: TopValue[]; total: number }> {
   const e = f.kind === 'string' || f.kind === 'number' || f.kind === 'boolean' ? f.expr : `(${f.expr})::VARCHAR`;
   // one pass: the total is a window over the grouped counts, not a second scan of the view
   const r = await query(
     `SELECT v::VARCHAR AS v, count(*)::DOUBLE AS c, sum(count(*)) OVER ()::DOUBLE AS n
      FROM (SELECT ${e} AS v FROM ${VIEW} WHERE ${where}) b GROUP BY v ORDER BY c DESC LIMIT ${size}`,
+    signal,
   );
   const total = Number(r.rows[0]?.n ?? 0);
   return {
@@ -110,10 +112,16 @@ export interface NumberStats {
 }
 
 /** Summary and a small distribution of a numeric field (two statements: the bounds decide the buckets). */
-export async function fetchNumberStats(where: string, f: Field, bins = 10): Promise<NumberStats | null> {
+export async function fetchNumberStats(
+  where: string,
+  f: Field,
+  bins = 10,
+  signal?: AbortSignal,
+): Promise<NumberStats | null> {
   const x = f.kind === 'number' ? f.expr : `TRY_CAST(${f.expr} AS DOUBLE)`;
   const s = await query(
     `SELECT count(${x})::DOUBLE AS n, min(${x})::DOUBLE AS mn, max(${x})::DOUBLE AS mx, avg(${x})::DOUBLE AS av, quantile_cont(${x}, 0.5)::DOUBLE AS p50, quantile_cont(${x}, 0.95)::DOUBLE AS p95 FROM ${VIEW} WHERE ${where}`,
+    signal,
   );
   const r = s.rows[0];
   if (!r || !Number(r.n)) return null;
@@ -124,6 +132,7 @@ export async function fetchNumberStats(where: string, f: Field, bins = 10): Prom
   if (width > 0) {
     const h = await query(
       `SELECT least(${bins - 1}, floor((${x} - (${mn})) / ${width}))::INT AS b, count(*)::DOUBLE AS c FROM ${VIEW} WHERE ${where} AND ${x} IS NOT NULL GROUP BY 1`,
+      signal,
     );
     for (const row of h.rows) counts[Number(row.b)] = Number(row.c);
   } else counts[0] = Number(r.n);
@@ -151,12 +160,14 @@ export async function fetchPatterns(
   where: string,
   f: Field,
   limit = 50,
+  signal?: AbortSignal,
 ): Promise<{ patterns: LogPattern[]; total: number }> {
   const e = f.kind === 'string' ? f.expr : `(${f.expr})::VARCHAR`;
   const r = await query(
     `SELECT tpl, count(*)::DOUBLE AS c, any_value(v) AS ex, sum(count(*)) OVER ()::DOUBLE AS n
      FROM (SELECT ${templateExpr('v')} AS tpl, v FROM (SELECT ${e} AS v FROM ${VIEW} WHERE ${where}) s WHERE v IS NOT NULL) g
      GROUP BY tpl ORDER BY c DESC LIMIT ${limit}`,
+    signal,
   );
   const total = Number(r.rows[0]?.n ?? 0);
   return {

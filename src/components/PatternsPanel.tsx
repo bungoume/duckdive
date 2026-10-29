@@ -22,6 +22,7 @@ export function PatternsPanel(props: {
   onField: (name: string) => void;
   onFilter: (f: Filter) => void;
   refreshTick?: number;
+  paused?: boolean;
 }) {
   const { field, where, refreshTick } = props;
   const [result, setResult] = useState<{ patterns: LogPattern[]; total: number } | null>(null);
@@ -31,17 +32,19 @@ export function PatternsPanel(props: {
   useEffect(() => {
     setResult(null);
     setError(null);
-    if (!field) return;
+    if (!field || props.paused) return;
     let alive = true;
+    const controller = new AbortController();
     setLoading(true);
-    fetchPatterns(where, field)
+    fetchPatterns(where, field, 50, controller.signal)
       .then((r) => alive && setResult(r))
       .catch((e) => alive && !(e instanceof CancelledError) && setError(describeError(e)))
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
+      controller.abort();
     };
-  }, [field, where, refreshTick]);
+  }, [field, where, refreshTick, props.paused]);
 
   const filterFor = (p: LogPattern) => {
     if (!field) return;

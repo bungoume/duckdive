@@ -292,6 +292,7 @@ export const es: Messages = {
   'sql.noHistory': 'Aún no se ha ejecutado nada.',
   'sql.hint':
     'Una sentencia sobre la vista {view}, que contiene el origen conectado; el resultado se queda en este equipo. {key} la ejecuta.',
+  'sql.previewLimit': 'Vista previa limitada a 10.000 filas o 16 MB. Añade LIMIT o descarga el resultado completo.',
   'sql.rows': '{n} filas · {ms} ms',
   'sql.showAll': 'Mostrar las {n} filas',
 

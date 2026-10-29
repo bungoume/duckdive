@@ -298,6 +298,7 @@ export const fr: Messages = {
   'sql.noHistory': 'Rien n’a encore été exécuté.',
   'sql.hint':
     'Une instruction sur la vue {view}, qui contient la source connectée ; le résultat reste sur cette machine. {key} l’exécute.',
+  'sql.previewLimit': 'Aperçu limité à 10 000 lignes ou 16 Mo. Ajoutez LIMIT ou téléchargez le résultat complet.',
   'sql.rows': '{n} lignes · {ms} ms',
   'sql.showAll': 'Afficher les {n} lignes',
 
