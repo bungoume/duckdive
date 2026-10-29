@@ -135,6 +135,33 @@ try {
     { value: 2, _file: 'same.csv' },
   ]);
   console.log('ok   failed same-name replacement preserves the previous session; retry activates the new one');
+  await page.evaluate(() => {
+    localStorage.setItem(
+      'ddv.savedVis',
+      JSON.stringify({
+        version: 1,
+        items: [
+          {
+            id: 'incompatible',
+            title: 'Saved duration',
+            pinned: true,
+            vis: { chart: 'metric', metrics: [{ id: 'm', agg: 'avg', field: 'value' }] },
+            schema: { version: 1, timeField: null, fields: [{ name: 'value', kind: 'number', unit: 's' }] },
+          },
+        ],
+      }),
+    );
+    window.__ddv.getQueryLog().splice(0);
+  });
+  await page.getByRole('button', { name: 'Dashboard', exact: true }).click();
+  await settled(page);
+  assert.match(await page.locator('.tile .alert.error').innerText(), /matching fields and units: value/);
+  assert.equal(await page.locator('.tile svg').count(), 0);
+  assert.equal(
+    await page.evaluate(() => window.__ddv.getQueryLog().some((q) => q.sql.startsWith('WITH base AS MATERIALIZED'))),
+    false,
+  );
+  console.log('ok   a saved chart with incompatible units is explained without executing its query');
 } finally {
   await context?.close();
   server.kill();

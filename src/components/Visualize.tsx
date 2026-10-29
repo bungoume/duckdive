@@ -1,3 +1,4 @@
+import { captureViewSchema, viewSchemaError, visFieldNames, visSchemaError } from '../viewSchema';
 import type { TimeContext } from '../datemath';
 import { formatDate } from '../datefmt';
 import { useMemo, useState } from 'preact/hooks';
@@ -141,6 +142,7 @@ export function Visualize(props: {
   });
   const error = queryError ? withCacheHint(queryError) : null;
   const [showSql, setShowSql] = useState(false);
+  const [savedError, setSavedError] = useState<string | null>(null);
   const [saved, setSaved] = useState<SavedVis[]>(() => loadSavedVis());
 
   const setVis = (patch: Partial<VisState>) => props.onVis({ ...vis, ...patch });
@@ -196,6 +198,7 @@ export function Visualize(props: {
       savedAt: new Date().toISOString(),
       vis: { ...vis, title },
       search,
+      schema: captureViewSchema(fields, props.timeField, search, visFieldNames(vis)),
     };
     const list = existing ? saved.map((s) => (s.id === existing.id ? item : s)) : [...saved, item];
     setSaved(list);
@@ -203,6 +206,9 @@ export function Visualize(props: {
     setVis({ title });
   };
   const load = (s: SavedVis) => {
+    const mismatch = viewSchemaError(s.schema, fields, props.timeField) ?? visSchemaError(s.vis, fields);
+    setSavedError(mismatch);
+    if (mismatch) return;
     props.onVis(s.vis);
     props.onSearch({ ...search, query: s.search.query, filters: s.search.filters });
   };
@@ -278,7 +284,7 @@ export function Visualize(props: {
                       {t('vis.downloadSvg')}
                     </button>
                   )}
-                <button class="btn primary small" onClick={save}>
+                <button class="btn primary small" onClick={save} disabled={!!compiled.error || !!queryError}>
                   {t('common.save')}
                 </button>
               </div>
@@ -634,6 +640,7 @@ export function Visualize(props: {
 
           <div class="cfg-section">
             <div class="head">{t('vis.saved')}</div>
+            {savedError && <div class="alert error">{savedError}</div>}
             <div class="body">
               {saved.length === 0 && <div class="hint">{t('vis.nothingSaved')}</div>}
               <div class="saved-list">

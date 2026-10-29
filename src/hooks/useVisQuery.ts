@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { visSchemaError } from '../viewSchema';
 import { supportsComparison } from '../comparison';
 import { describeError } from '../errors';
 import type { Field } from '../fields';
@@ -31,6 +32,7 @@ export function useVisQuery({
   paused?: boolean;
   refreshTick?: number;
 }) {
+  const schemaError = visSchemaError(vis, fields);
   const effective: VisState = vis.chart === 'metric' ? { ...vis, x: { ...vis.x, kind: 'none' } } : vis;
   const interval =
     compiled.from && compiled.to
@@ -62,7 +64,7 @@ export function useVisQuery({
   busyCallback.current = onBusy;
 
   useEffect(() => {
-    if (compiled.error || paused) {
+    if (compiled.error || schemaError || paused) {
       setBusy(false);
       return;
     }
@@ -113,6 +115,7 @@ export function useVisQuery({
   }, [
     compiled.where,
     compiled.error,
+    schemaError,
     previousWhere,
     queryKey,
     interval?.key,
@@ -124,5 +127,12 @@ export function useVisQuery({
     refreshTick,
   ]);
 
-  return { result, previous, busy, error, interval, compare: previousWhere !== null };
+  return {
+    result: compiled.error || schemaError || error ? null : result,
+    previous: compiled.error || schemaError || error ? null : previous,
+    busy,
+    error: schemaError ?? error,
+    interval,
+    compare: previousWhere !== null,
+  };
 }

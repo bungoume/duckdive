@@ -89,6 +89,16 @@ afterEach(() => {
 });
 
 describe('shared visualization queries', () => {
+  it('hides a previous result and skips execution when the chart requires a missing field', async () => {
+    fetch.mockResolvedValue(result(1));
+    TestQuery();
+    await drain();
+    expect(TestQuery().result).not.toBeNull();
+    const invalid = TestQuery({ vis: { ...DEFAULT_VIS, metrics: [{ id: 'm', agg: 'avg', field: 'missing' }] } });
+    expect(invalid.result).toBeNull();
+    expect(invalid.error).toContain('missing');
+    expect(fetch).toHaveBeenCalledOnce();
+  });
   it('discards an obsolete result and balances busy notifications once per run', async () => {
     const finishes: ((r: VisResult) => void)[] = [];
     fetch.mockImplementation(() => new Promise<VisResult>((resolve) => finishes.push(resolve)));

@@ -1,6 +1,7 @@
 import type { SavedVis, SavedSearch } from './state';
 import { isStr, isObj, restoreSearch, sanitizeDiscover, sanitizeVis } from './stateCodec';
 import { createStore } from './store';
+import { restoreViewSchema } from './viewSchema';
 
 /** Versionless arrays are the original storage format. Read them without rewriting them. */
 function readList(key: string): unknown {
@@ -24,6 +25,7 @@ export function loadSavedVis(): SavedVis[] {
       vis: sanitizeVis(e.vis),
       search: restoreSearch(e.search),
       pinned: e.pinned === true,
+      ...(restoreViewSchema(e.schema) ? { schema: restoreViewSchema(e.schema) } : {}),
     }));
   } catch {
     return [];
@@ -53,6 +55,7 @@ export function loadSavedSearches(): SavedSearch[] {
       savedAt: isStr(e.savedAt) ? e.savedAt : '',
       search: restoreSearch(e.search),
       discover: sanitizeDiscover(e.discover),
+      ...(restoreViewSchema(e.schema) ? { schema: restoreViewSchema(e.schema) } : {}),
     }));
   } catch {
     return [];

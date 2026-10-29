@@ -291,6 +291,8 @@ export const ja: Messages = {
   'sql.noHistory': 'まだ何も実行していません。',
   'sql.hint':
     '接続中のソースを保持するビュー {view} に対して 1 文を実行します。結果はこの端末から出ません。{key} で実行。',
+  'view.incompatible':
+    'この表示に必要な項目・単位が一致しません: {fields}。対応するデータに接続するか、表示設定を変更してください。',
   'sql.previewLimit': 'プレビューは10,000行または16 MBまでです。LIMITを追加するか、全件をダウンロードしてください。',
   'sql.rows': '{n} 行 · {ms} ms',
   'sql.showAll': '全 {n} 行を表示',

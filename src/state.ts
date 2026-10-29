@@ -1,5 +1,6 @@
 import type { TimeRange } from './datemath';
 import type { Filter } from './sql';
+import type { ViewSchema } from './viewSchema';
 
 export type AppPage = 'discover' | 'visualize' | 'dashboard' | 'sql' | 'source' | 'settings';
 
@@ -88,6 +89,7 @@ export const DEFAULT_VIS: VisState = {
 };
 
 export interface SavedVis {
+  schema?: ViewSchema;
   id: string;
   title: string;
   savedAt: string;
@@ -98,6 +100,7 @@ export interface SavedVis {
 }
 
 export interface SavedSearch {
+  schema?: ViewSchema;
   id: string;
   title: string;
   savedAt: string;

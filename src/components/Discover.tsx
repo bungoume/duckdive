@@ -338,7 +338,13 @@ export function Discover(props: {
             >
               {t('diff.title')}
             </button>
-            <SavedSearches search={search} discover={discover} onLoad={loadSaved} />
+            <SavedSearches
+              fields={fields}
+              timeField={props.timeField}
+              search={search}
+              discover={discover}
+              onLoad={loadSaved}
+            />
             <ExportMenu
               where={compiled.where}
               timeField={props.timeField}

@@ -1,3 +1,5 @@
+import type { Field } from '../fields';
+import { captureViewSchema, viewSchemaError } from '../viewSchema';
 import { useState } from 'preact/hooks';
 import { formatDate } from '../datefmt';
 import { t } from '../i18n';
@@ -8,10 +10,13 @@ import { Popover } from './ui';
 
 /** "Saved" on the Discover page: keep the query, filters, columns and sort under a name; load one back. */
 export function SavedSearches(props: {
+  fields: Field[];
+  timeField: Field | null;
   search: SearchState;
   discover: DiscoverState;
   onLoad: (s: SavedSearch) => void;
 }) {
+  const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [list, setList] = useState<SavedSearch[]>(() => loadSavedSearches());
   const [title, setTitle] = useState('');
@@ -29,9 +34,21 @@ export function SavedSearches(props: {
       savedAt: new Date().toISOString(),
       search: props.search,
       discover: props.discover,
+      schema: captureViewSchema(props.fields, props.timeField, props.search, [
+        ...props.discover.columns,
+        ...props.discover.sort.map((s) => s.field),
+      ]),
     };
     update(existing ? list.map((s) => (s.id === existing.id ? item : s)) : [...list, item]);
     setTitle('');
+  };
+
+  const load = (s: SavedSearch) => {
+    const mismatch = viewSchemaError(s.schema, props.fields, props.timeField);
+    setError(mismatch);
+    if (mismatch) return;
+    props.onLoad(s);
+    setOpen(false);
   };
 
   return (
@@ -47,6 +64,7 @@ export function SavedSearches(props: {
       }
     >
       <h4>{t('disc.saved')}</h4>
+      {error && <div class="alert error">{error}</div>}
       <div class="row mb8">
         <input
           class="input"
@@ -71,13 +89,11 @@ export function SavedSearches(props: {
               tabIndex={0}
               title={`${s.search.query || '*'} · ${formatDate(new Date(s.savedAt))}`}
               onClick={() => {
-                props.onLoad(s);
-                setOpen(false);
+                load(s);
               }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
-                  props.onLoad(s);
-                  setOpen(false);
+                  load(s);
                 }
               }}
             >

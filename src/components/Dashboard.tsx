@@ -1,3 +1,4 @@
+import { viewSchemaError } from '../viewSchema';
 import type { TimeContext } from '../datemath';
 import { useMemo, useState } from 'preact/hooks';
 import type { Field } from '../fields';
@@ -32,6 +33,7 @@ interface TileProps {
 function Tile(props: TileProps) {
   const { item, fields, timeExpr, compiled, paused, refreshTick } = props;
   const vis = item.vis;
+  const schemaError = viewSchemaError(item.schema, fields, props.timeField);
   // the tile's own query and filters, over the page's time range
   const own = useMemo(
     () => compileSearch({ ...item.search, range: props.search.range }, fields, timeExpr, compiled.context),
@@ -39,7 +41,11 @@ function Tile(props: TileProps) {
   );
   const { result, previous, error, interval, compare } = useVisQuery({
     vis,
-    compiled: { ...compiled, where: `(${compiled.where}) AND (${own.where})`, error: compiled.error ?? own.error },
+    compiled: {
+      ...compiled,
+      where: `(${compiled.where}) AND (${own.where})`,
+      error: schemaError ?? compiled.error ?? own.error,
+    },
     searches: [props.search, item.search],
     fields,
     timeExpr,
@@ -50,7 +56,7 @@ function Tile(props: TileProps) {
   });
 
   const chart = vis.chart;
-  const err = compiled.error ?? own.error ?? error;
+  const err = schemaError ?? compiled.error ?? own.error ?? error;
   return (
     <div class="tile">
       <div class="tile-head">
@@ -58,7 +64,7 @@ function Tile(props: TileProps) {
           {item.title}
         </b>
         <span class="grow" />
-        <button class="btn ghost small" onClick={props.onOpen} title={t('dash.open')}>
+        <button class="btn ghost small" onClick={props.onOpen} disabled={!!schemaError} title={t('dash.open')}>
           {t('dash.open')}
         </button>
         <button

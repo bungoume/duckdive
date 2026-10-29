@@ -284,6 +284,7 @@ export const zh_CN: Messages = {
   'sql.history': '历史',
   'sql.noHistory': '尚未运行任何语句。',
   'sql.hint': '对保存已连接数据源的视图 {view} 执行一条语句；结果不会离开本机。按 {key} 运行。',
+  'view.incompatible': '此视图需要匹配的字段和单位：{fields}。请连接兼容的数据或编辑视图。',
   'sql.previewLimit': '预览最多显示 10,000 行或 16 MB。请添加 LIMIT 或下载完整结果。',
   'sql.rows': '{n} 行 · {ms} ms',
   'sql.showAll': '显示全部 {n} 行',

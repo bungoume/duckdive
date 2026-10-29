@@ -292,6 +292,8 @@ export const de: Messages = {
   'sql.noHistory': 'Noch nichts ausgeführt.',
   'sql.hint':
     'Eine Anweisung über die Sicht {view}, die die verbundene Quelle enthält; das Ergebnis bleibt auf diesem Rechner. {key} führt sie aus.',
+  'view.incompatible':
+    'Diese Ansicht benötigt passende Felder und Einheiten: {fields}. Verbinden Sie kompatible Daten oder bearbeiten Sie die Ansicht.',
   'sql.previewLimit':
     'Vorschau auf 10.000 Zeilen oder 16 MB begrenzt. LIMIT hinzufügen oder das vollständige Ergebnis herunterladen.',
   'sql.rows': '{n} Zeilen · {ms} ms',
