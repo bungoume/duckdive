@@ -139,10 +139,10 @@ function expandStruct(
  * reads data (up to 500 non-null values), so for JSON-typed columns over HTTP a connect is not
  * listing-only; fixed layouts without JSON columns keep that guarantee.
  */
-async function expandJson(view: string, col: string, out: Field[]) {
+async function expandJson(view: string, col: string, out: Field[], read = query) {
   const expr = quoteIdent(col);
   try {
-    const r = await query(
+    const r = await read(
       `WITH s AS (SELECT ${expr} AS j FROM ${view} WHERE ${expr} IS NOT NULL LIMIT 500),
        k AS (SELECT unnest(json_keys(j)) AS k, j FROM s WHERE json_type(j) = 'OBJECT')
        SELECT k, mode(json_type(j, '/' || replace(replace(k, '~', '~0'), '/', '~1'))) AS t FROM k GROUP BY k ORDER BY k LIMIT 200`,
@@ -181,8 +181,8 @@ async function expandJson(view: string, col: string, out: Field[]) {
  * view's types were resolved when it was created, and DESCRIBE would bind the view again,
  * which for remote files means another round of HEAD / footer requests.
  */
-export async function introspectFields(view: string): Promise<Field[]> {
-  const r = await query(
+export async function introspectFields(view: string, read = query): Promise<Field[]> {
+  const r = await read(
     `SELECT column_name, data_type FROM duckdb_columns() WHERE table_name = ${lit(view)} AND schema_name = current_schema() ORDER BY column_index`,
   );
   const out: Field[] = [];
@@ -200,7 +200,7 @@ export async function introspectFields(view: string): Promise<Field[]> {
       searchable: kind === 'string' || kind === 'json' || kind === 'list',
     });
     if (kind === 'object') expandStruct(col, expr, col, type, 0, out);
-    else if (kind === 'json') await expandJson(view, col, out);
+    else if (kind === 'json') await expandJson(view, col, out, read);
   }
   return out;
 }

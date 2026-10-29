@@ -30,6 +30,7 @@ const sourceB = {
   authMode: 'none' as const,
 };
 const attachedA: AttachedSource = {
+  sessionId: 'A',
   fields: [],
   files: ['A'],
   fileSizes: [],
@@ -63,7 +64,10 @@ function TestConnection(state: UrlState = url) {
 beforeEach(async () => {
   localStorage.clear();
   secrets.mockReset().mockImplementation(async (config) => config);
-  attach.mockReset().mockResolvedValue(attachedA);
+  attach.mockReset().mockImplementation(async (...args) => {
+    args[5].onActivated?.(attachedA);
+    return attachedA;
+  });
   discover.mockReset();
   connection = createConnection(
     sourceA,
@@ -116,13 +120,13 @@ describe('switching sources', () => {
     expect(loadSource().name).toBe('A');
   });
 
-  it('does not expose the old schema after a DB mutation fails', async () => {
+  it('keeps the old session when candidate validation fails', async () => {
     attach.mockImplementationOnce(async (_cfg, _files, _creds, _range, _filters, opts: AttachOptions) => {
       opts.onProgress?.('Creating view', 'db');
       throw new Error('Schema failed');
     });
     await TestConnection().switchSource(sourceB);
-    expect(TestConnection().attached).toBeNull();
+    expect(TestConnection().attached).toEqual(attachedA);
     expect(TestConnection().source.name).toBe('A');
     expect(TestConnection().formSource.name).toBe('B');
   });
@@ -130,7 +134,10 @@ describe('switching sources', () => {
   it('commits the new source and its data together after a successful retry', async () => {
     attach.mockRejectedValueOnce(new Error('Listing failed'));
     await TestConnection().switchSource(sourceB);
-    attach.mockResolvedValueOnce(attachedB);
+    attach.mockImplementationOnce(async (...args) => {
+      args[5].onActivated?.(attachedB);
+      return attachedB;
+    });
     await TestConnection().connect(TestConnection().formSource);
     expect(TestConnection().source.name).toBe('B');
     expect(TestConnection().formSource.name).toBe('B');

@@ -2,7 +2,8 @@ import type { AwsCredentials } from './auth';
 import { t } from './i18n';
 import { cacheSeed } from './cache';
 import { type SeedFile } from './cacheProtocol';
-import { DataProtocol, exec, execAll, getDB, query } from './duck';
+import { DataProtocol, exec, execAll, getDB, query, type DatabaseAccess } from './duck';
+import { activateSource, type SourceCandidate } from './sourceSession';
 import { describeError } from './errors';
 import { CancelledError, throwIfAborted } from './net';
 import { originPattern } from './permissions';
@@ -36,11 +37,13 @@ import {
 export { detectFormat };
 import type { Field } from './fields';
 import { findField, introspectFields, isTimeCandidate, quoteIdent } from './fields';
-import { VIEW, lit } from './sql';
+import { lit } from './sql';
 import { sourceUrls, type SourceConfig } from './sources';
 import { uniqueLocalNames } from './localfiles';
 
 export interface AttachedSource {
+  /** Identity of the validated database session (never persisted with credentials). */
+  sessionId: string;
   fields: Field[];
   timeField: Field | null;
   rowCount: number | null;
@@ -74,6 +77,8 @@ export interface LargeSourceInfo {
 }
 
 export interface AttachOptions {
+  /** Publish UI state synchronously with the validated database view. */
+  onActivated?: (source: AttachedSource) => void;
   signal?: AbortSignal | null;
   onProgress?: (message: string, phase: 'list' | 'db') => void;
   /**
@@ -129,7 +134,7 @@ export function requiredOrigins(cfg: SourceConfig): string[] {
 }
 
 /** Apply S3 settings to DuckDB. `creds` overrides the static keys (OIDC / STS mode). */
-export async function applyS3(cfg: SourceConfig, creds: AwsCredentials | null = null, shouldRun?: () => boolean) {
+function s3Settings(cfg: SourceConfig, creds: AwsCredentials | null): [string, string][] {
   const s = cfg.s3;
   const stmts: [string, string][] = [];
   if (s.region) stmts.push(['s3_region', s.region]);
@@ -138,6 +143,11 @@ export async function applyS3(cfg: SourceConfig, creds: AwsCredentials | null = 
   stmts.push(['s3_secret_access_key', creds?.secretAccessKey ?? (useStatic ? (s.secretAccessKey ?? '') : '')]);
   stmts.push(['s3_session_token', creds?.sessionToken ?? (useStatic ? (s.sessionToken ?? '') : '')]);
   stmts.push(['s3_endpoint', s3EndpointFor(s)]);
+  return stmts;
+}
+
+export async function applyS3(cfg: SourceConfig, creds: AwsCredentials | null = null, shouldRun?: () => boolean) {
+  const stmts = s3Settings(cfg, creds);
   // one step: a query between the key id and the secret would sign with a mismatched pair
   await execAll(
     stmts.map(([k, v]) => `SET ${k}=${lit(v)}`),
@@ -275,6 +285,7 @@ export function viewSelect(
   captures: string | null,
   withFilename = true,
   naming: Naming = 'native',
+  filenameExpr = 'filename',
 ): string {
   const list = '[' + files.map(lit).join(', ') + ']';
   // The OTel projection names every column of the layout itself, so it replaces both the star and
@@ -283,7 +294,7 @@ export function viewSelect(
     (naming === 'otel' ? otelSelect(fmt) : null) ??
     `*${withFilename ? ' EXCLUDE (filename)' : ''}${fmt.replace ?? ''}${fmt.select ?? ''}`;
   const { reader, wrap } = readerFor(fmt, naming);
-  let sql = `SELECT ${cols}${captures ?? ''}${withFilename ? ', filename AS _file' : ''} FROM ${reader(list, withFilename)}`;
+  let sql = `SELECT ${cols}${captures ?? ''}${withFilename ? `, ${filenameExpr} AS _file` : ''} FROM ${reader(list, withFilename)}`;
   if (wrap) sql = wrap(sql);
   return sql;
 }
@@ -294,25 +305,27 @@ export function viewSelect(
  * catalog (which costs nothing), and the mapping is applied to the ones that are actually there.
  */
 async function createView(
+  candidate: SourceCandidate,
   cfg: SourceConfig,
   fmt: FormatDef,
   files: string[],
   captures: string | null,
-  withFilename = true,
+  filenameExpr = 'filename',
 ): Promise<void> {
-  const inner = viewSelect(fmt, files, captures, withFilename, cfg.naming);
-  await exec(`CREATE OR REPLACE VIEW ${VIEW} AS ${inner}`);
+  const { view, database } = candidate;
+  const inner = viewSelect(fmt, files, captures, true, cfg.naming, filenameExpr);
+  await database.exec(`CREATE VIEW ${view} AS ${inner}`);
   const byName = cfg.naming === 'otel' ? fmt.otelByName : undefined;
   if (!byName) return;
   const keep = new Set<string>([...capturedColumns(cfg), '_file']);
-  await exec(
-    `CREATE OR REPLACE VIEW ${VIEW} AS SELECT ${otelRename(byName, await viewColumns(VIEW), keep)} FROM (${inner})`,
+  await database.exec(
+    `CREATE OR REPLACE VIEW ${view} AS SELECT ${otelRename(byName, await viewColumns(view, database.query), keep)} FROM (${inner})`,
   );
 }
 
 /** Column names of a view, in order, from the catalog: no bind, no reads (see introspectFields). */
-async function viewColumns(view: string): Promise<string[]> {
-  const r = await query(
+async function viewColumns(view: string, read = query): Promise<string[]> {
+  const r = await read(
     `SELECT column_name FROM duckdb_columns() WHERE table_name = ${lit(view)} AND schema_name = current_schema() ORDER BY column_index`,
   );
   return r.rows.map((row) => String(row.column_name));
@@ -364,10 +377,10 @@ interface ViewInfo {
   rangeDependent: boolean;
 }
 
-async function attachDemo(progress: Progress): Promise<ViewInfo> {
+async function attachDemo(candidate: SourceCandidate, progress: Progress): Promise<ViewInfo> {
   progress(t('src.demo.progress'), 'db');
-  await createDemoTable();
-  await exec(`CREATE OR REPLACE VIEW ${VIEW} AS SELECT * FROM demo_logs`);
+  await createDemoTable(candidate.database);
+  await candidate.database.exec(`CREATE VIEW ${candidate.view} AS SELECT * FROM demo_logs`);
   return {
     description: t('src.demo.description'),
     files: [],
@@ -378,15 +391,29 @@ async function attachDemo(progress: Progress): Promise<ViewInfo> {
   };
 }
 
-async function attachLocal(cfg: SourceConfig, localFiles: File[], progress: Progress): Promise<ViewInfo> {
+async function attachLocal(
+  candidate: SourceCandidate,
+  cfg: SourceConfig,
+  localFiles: File[],
+  progress: Progress,
+): Promise<ViewInfo> {
   if (!localFiles.length) throw new Error(t('src.local.none'));
   const db = getDB();
   const names = uniqueLocalNames(localFiles);
   progress(t('src.local.progress'), 'db');
   for (const [i, f] of localFiles.entries()) {
-    await db.registerFileHandle(names[i], f, DataProtocol.BROWSER_FILEREADER, true);
+    const name = `${candidate.id}/${names[i]}`;
+    candidate.files.push(name);
+    await db.registerFileHandle(name, f, DataProtocol.BROWSER_FILEREADER, true);
   }
-  await createView(cfg, resolveFormat(cfg.format, names), names, null);
+  await createView(
+    candidate,
+    cfg,
+    resolveFormat(cfg.format, names),
+    candidate.files,
+    null,
+    `substring(filename, ${candidate.id.length + 2})`,
+  );
   const description = t('src.local.description', {
     n: names.length,
     names: names.slice(0, 3).join(', '),
@@ -396,7 +423,7 @@ async function attachLocal(cfg: SourceConfig, localFiles: File[], progress: Prog
 }
 
 /** Resolve the URL lines to files (cancellable), confirm large sets, prime the cache, create the view. */
-async function attachRemote(
+async function resolveRemote(
   cfg: SourceConfig,
   creds: AwsCredentials | null,
   range: TimeWindow | null,
@@ -444,9 +471,6 @@ async function attachRemote(
     }
   }
   const notes: string[] = [];
-  progress(t('src.creatingView', { n: files.length }), 'db');
-  if (lines.some((u) => u.startsWith('s3://'))) await applyS3(cfg, creds);
-  await createView(cfg, resolveFormat(cfg.format, files), files, captures.length ? captureSelect(cfg) : null);
   const expanded =
     resolved.patterns > 1 ||
     files.length !== lines.length ||
@@ -517,36 +541,54 @@ export async function attachSource(
     throwIfAborted(opts.signal);
     opts.onProgress?.(m, phase);
   };
-  const view =
-    cfg.kind === 'demo'
-      ? await attachDemo(progress)
-      : cfg.kind === 'local'
-        ? await attachLocal(cfg, localFiles, progress)
-        : await attachRemote(cfg, creds, range, valueFilters, opts, progress);
-  progress(t('src.readingSchema'), 'db');
-  const fields = await introspectFields(VIEW);
-  const timeField = pickTimeField(cfg, fields, view.files);
-  // Row count at connect time only for local / demo data. Over HTTP it would touch every file
-  // (all Parquet footers, or a full scan of text formats); Discover counts per time range.
-  let rowCount: number | null = null;
-  if (cfg.kind !== 'url') {
-    progress(t('src.counting'), 'db');
-    try {
-      const r = await query(`SELECT count(*)::DOUBLE AS n FROM ${VIEW}`);
-      rowCount = Number(r.rows[0]?.n ?? 0);
-    } catch {
-      rowCount = null;
-    }
-  }
-  return { fields, timeField, rowCount, ...view, captures: cfg.kind === 'url' ? capturedColumns(cfg) : [] };
+  // Listing/confirmation does not reserve DuckDB; only a ready candidate enters its queue.
+  const remote = cfg.kind === 'url' ? await resolveRemote(cfg, creds, range, valueFilters, opts, progress) : null;
+  const settings =
+    cfg.kind === 'url' && sourceUrls(cfg).some((u) => u.startsWith('s3://'))
+      ? s3Settings(cfg, creds).map(([k, v]) => `SET ${k}=${lit(v)}`)
+      : [];
+  return activateSource(
+    async (candidate) => {
+      const view =
+        remote ??
+        (cfg.kind === 'demo'
+          ? await attachDemo(candidate, progress)
+          : await attachLocal(candidate, cfg, localFiles, progress));
+      if (remote) {
+        progress(t('src.creatingView', { n: remote.files.length }), 'db');
+        await createView(candidate, cfg, resolveFormat(cfg.format, remote.files), remote.files, captureSelect(cfg));
+      }
+      progress(t('src.readingSchema'), 'db');
+      const fields = await introspectFields(candidate.view, candidate.database.query);
+      const timeField = pickTimeField(cfg, fields, view.files);
+      // A remote count would read every file. Local counts also validate that the candidate is readable.
+      let rowCount: number | null = null;
+      if (cfg.kind !== 'url') {
+        progress(t('src.counting'), 'db');
+        const r = await candidate.database.query(`SELECT count(*)::DOUBLE AS n FROM ${candidate.view}`);
+        rowCount = Number(r.rows[0]?.n ?? 0);
+      }
+      return {
+        sessionId: candidate.id,
+        fields,
+        timeField,
+        rowCount,
+        ...view,
+        captures: cfg.kind === 'url' ? capturedColumns(cfg) : [],
+      };
+    },
+    settings,
+    opts.signal,
+    opts.onActivated,
+  );
 }
 
-export async function createDemoTable() {
-  const exists = await query(
+export async function createDemoTable(database: DatabaseAccess = { query, exec }) {
+  const exists = await database.query(
     `SELECT count(*)::DOUBLE AS n FROM information_schema.tables WHERE table_name = 'demo_logs'`,
   );
   if (Number(exists.rows[0]?.n) > 0) return;
-  await exec(`
+  await database.exec(`
 CREATE TABLE demo_logs AS
 WITH r AS (
   SELECT i,

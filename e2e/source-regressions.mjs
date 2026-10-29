@@ -94,6 +94,47 @@ try {
   assert.deepEqual(actual.saved.tokenValues, { tenant: ['beta'] });
   assert.equal(actual.saved.name, 'beta');
   console.log('ok   known shared source keeps the shared selection');
+
+  await page.getByRole('button', { name: 'Data source', exact: true }).click();
+  await page.click('.kinds button:has-text("Local files")');
+  const selectLocal = async (directory, value) =>
+    page.evaluate(
+      async ({ directory, value }) => {
+        const root = await navigator.storage.getDirectory();
+        const dir = await root.getDirectoryHandle(directory, { create: true });
+        const file = await dir.getFileHandle('same.csv', { create: true });
+        const writer = await file.createWritable();
+        await writer.write(`value\n${value}\n`);
+        await writer.close();
+        await window.__ddv.setLocalHandles([file]);
+      },
+      { directory, value },
+    );
+  const format = page.locator('.source-page select:has(option[value="parquet"])');
+  await format.selectOption('csv');
+  await selectLocal('first', 1);
+  await page.locator('.source-page button.connect').click();
+  await settled(page);
+  const firstSession = await page.evaluate(() => window.__ddv.attached.sessionId);
+  const firstSaved = await page.evaluate(() => localStorage.getItem('ddv.source'));
+  await selectLocal('replacement', 2);
+  await format.selectOption('parquet'); // validation fails after the new local handle is registered
+  await page.locator('.source-page button.connect').click();
+  await settled(page);
+  assert.ok(await page.locator('.source-page .alert.error').count());
+  assert.equal(await page.evaluate(() => window.__ddv.attached.sessionId), firstSession);
+  assert.equal(await page.evaluate(() => localStorage.getItem('ddv.source')), firstSaved);
+  assert.deepEqual(await page.evaluate(async () => (await window.__ddv.query('SELECT value, _file FROM src')).rows), [
+    { value: 1, _file: 'same.csv' },
+  ]);
+  await format.selectOption('csv');
+  await page.locator('.source-page button.connect').click();
+  await settled(page);
+  assert.notEqual(await page.evaluate(() => window.__ddv.attached.sessionId), firstSession);
+  assert.deepEqual(await page.evaluate(async () => (await window.__ddv.query('SELECT value, _file FROM src')).rows), [
+    { value: 2, _file: 'same.csv' },
+  ]);
+  console.log('ok   failed same-name replacement preserves the previous session; retry activates the new one');
 } finally {
   await context?.close();
   server.kill();

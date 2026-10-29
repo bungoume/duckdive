@@ -160,6 +160,34 @@ function enqueue<T>(fn: () => Promise<T>): Promise<T> {
   return p;
 }
 
+export interface DatabaseAccess {
+  query: typeof query;
+  exec: typeof exec;
+}
+
+/** Reserve the connection for a complete source transition. Do not call queued APIs inside it. */
+export function withDatabase<T>(work: (database: DatabaseAccess) => Promise<T>): Promise<T> {
+  return enqueue(() => {
+    const c = getConn();
+    return work({
+      exec: async (sql) => {
+        await c.query(sql);
+      },
+      query: async (sql, signal) => {
+        throwIfAborted(signal);
+        const start = performance.now();
+        const table = await c.query(sql);
+        throwIfAborted(signal);
+        return {
+          rows: tableToRows(table),
+          columns: table.schema.fields.map((f) => f.name),
+          ms: performance.now() - start,
+        };
+      },
+    });
+  });
+}
+
 export async function query(sql: string, signal?: AbortSignal, options: QueryOptions = {}): Promise<QueryResult> {
   const gen = generation;
   return enqueue(async () => {

@@ -126,7 +126,6 @@ export function createConnection(initialSource: SourceConfig, onSourcePage: () =
       if (stale()) throw new CancelledError();
       const note = phase === 'db' ? (queryBusy() ? t('app.note.queued') : t('app.note.inDb')) : '';
       update({
-        ...(phase === 'db' ? { attached: null } : {}),
         phase: { status: 'connecting', progress: { message: message + note, phase } },
       });
     };
@@ -192,34 +191,35 @@ export function createConnection(initialSource: SourceConfig, onSourcePage: () =
       report(t('app.progress.stopping'), 'list');
       await cancelAllQueries();
       if (stale()) return null;
+      if (cfg.kind === 'local' && sel.handles.length) {
+        cfg = { ...cfg, localId: cfg.localId ?? newId() };
+        await storeHandles(cfg.localId!, sel.handles);
+        if (stale()) return null;
+      }
       const a = await attachSource(cfg, sel.files, c, window, valueFilters, {
         signal: ctl.signal,
         onProgress: report,
         confirmLarge,
+        onActivated: (attached) => {
+          if (stale()) throw new CancelledError();
+          if (confirmedLarge) ackedFiles.current = attached.files.join('\n');
+          const saved: SourceConfig = {
+            ...cfg,
+            timeField: attached.timeField
+              ? { mode: 'field', name: attached.timeField.name }
+              : cfg.timeField.mode === 'none'
+                ? { mode: 'none' }
+                : { mode: 'auto' },
+          };
+          expose({ attached });
+          setDiagnoseContext(
+            cfg.kind === 'url' ? { files: attached.files, fileSizes: attached.fileSizes, format: cfg.format } : null,
+          );
+          saveSource(saved);
+          void storeSecrets(saved);
+          update({ source: saved, attached, pendingSource: null, creds: c, history: rememberSource(saved) });
+        },
       });
-      if (stale()) return null;
-      // The user already accepted this file set: do not ask again at query time.
-      if (confirmedLarge) ackedFiles.current = a.files.join('\n');
-      const saved: SourceConfig = {
-        ...cfg,
-        timeField: a.timeField
-          ? { mode: 'field', name: a.timeField.name }
-          : cfg.timeField.mode === 'none'
-            ? { mode: 'none' }
-            : { mode: 'auto' },
-      };
-      if (cfg.kind === 'local' && sel.handles.length) {
-        // picked with handles: keep them so the source can be reopened from the history
-        saved.localId = cfg.localId ?? newId();
-        await storeHandles(saved.localId, sel.handles);
-      }
-      if (stale()) return null;
-      expose({ attached: a });
-      setDiagnoseContext(cfg.kind === 'url' ? { files: a.files, fileSizes: a.fileSizes, format: cfg.format } : null);
-
-      saveSource(saved);
-      void storeSecrets(saved);
-      update({ source: saved, attached: a, pendingSource: null, creds: c, history: rememberSource(saved) });
       return a;
     } catch (e) {
       if (stale()) return null;
