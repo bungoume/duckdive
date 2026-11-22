@@ -2,7 +2,7 @@
 //   pnpm run build && node e2e/smoke.mjs        screenshots → release/e2e/*.png
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync } from 'node:fs';
-import { launchExtension, settled } from './ext-context.mjs';
+import { launchExtension, settled, overlayBox } from './ext-context.mjs';
 
 const out = process.env.OUT ?? new URL('../release/e2e', import.meta.url).pathname;
 mkdirSync(out, { recursive: true });
@@ -141,16 +141,6 @@ await step('summary-filter', async () => {
   await page.click('.filterbar .pill button[title="Remove"]');
   await settled(page);
 });
-await step('search-query', async () => {
-  await page.fill('.qinput input', 'http.status:>=500 AND geo.country:JP AND NOT host.name:web-1');
-  await page.press('.qinput input', 'Enter');
-  await settled(page);
-  const hits = await page.textContent('.hits .n');
-  const err = await page.locator('.qerror').count();
-  console.log(`     hits=${hits} errors=${err}`);
-  if (err) throw new Error('query error: ' + (await page.textContent('.qerror')));
-  await page.screenshot({ path: `${out}/02-search.png` });
-});
 await step('completion', async () => {
   // field names are suggested for the token at the caret; Tab inserts "name:"; an empty box lists recent queries
   await page.fill('.qinput input', '');
@@ -196,66 +186,10 @@ await step('completion', async () => {
   console.log(`     @timestamp:>now-1h hits=${hits}`);
   if (await page.locator('.qerror').count()) throw new Error(await page.textContent('.qerror'));
 });
-await step('free-text', async () => {
-  await page.fill('.qinput input', '"connection failure" OR extra.ab_test:variant-a');
-  await page.press('.qinput input', 'Enter');
-  await settled(page);
-  const hits = await page.textContent('.hits .n');
-  const err = await page.locator('.qerror').count();
-  console.log(`     hits=${hits} errors=${err}`);
-  if (err) throw new Error('query error: ' + (await page.textContent('.qerror')));
-});
-await step('search-matrix', async () => {
-  const cases = [
-    'error',
-    'error timeout',
-    'http.status:503',
-    'http.status:(500 OR 503)',
-    'http.method:GET AND NOT geo.country:JP',
-    'host.name:web-*',
-    'http.bytes:[1000 TO 5000]',
-    'http.bytes:{1000 TO 5000}',
-    'http.latency_ms:>800',
-    'http.latency_ms:>=800 AND http.latency_ms:<2000',
-    'extra.user_id:*',
-    'extra.premium:true',
-    '-extra.ab_test:control',
-    'tags:alert',
-    'message:"route not found"',
-    '@timestamp:>="2026-01-01"',
-    '(level:error OR level:warn) AND geo.country:(JP OR US)',
-    'user_agent:curl*',
-    'host.name:web-?',
-    'message:/route.*found/',
-    'error AND !timeout',
-    '+level:error -geo.country:JP',
-    '"route not found"~2',
-    '_exists_:extra.user_id',
-  ];
-  const bad = ['http.status:', 'level:(error', 'nosuchfield:1', '"unterminated', 'AND level:error', '()'];
-  for (const q of cases) {
-    await page.fill('.qinput input', q);
-    await page.press('.qinput input', 'Enter');
-    await settled(page);
-    const err = await page.locator('.qerror').count();
-    const hits = await page.textContent('.hits .n');
-    console.log(`     ${err ? 'ERR ' : 'ok  '} ${q.padEnd(56)} hits=${hits}`);
-    if (err) throw new Error(`${q}: ${await page.textContent('.qerror')}`);
-  }
-  for (const q of bad) {
-    await page.fill('.qinput input', q);
-    await page.press('.qinput input', 'Enter');
-    await settled(page);
-    const err = await page.locator('.qerror').count();
-    console.log(
-      `     ${err ? 'ok  ' : 'MISS'} (expect error) ${q.padEnd(40)} ${err ? (await page.textContent('.qerror')).slice(0, 60) : ''}`,
-    );
-    if (!err) throw new Error(`expected error for ${q}`);
-  }
-  await page.fill('.qinput input', '"connection failure" OR extra.ab_test:variant-a');
-  await page.press('.qinput input', 'Enter');
-  await settled(page);
-});
+// Membership and invalid-query cases live in search.mjs with a fixed dataset.
+await page.fill('.qinput input', '"connection failure" OR extra.ab_test:variant-a');
+await page.press('.qinput input', 'Enter');
+await settled(page);
 await step('expand-doc', async () => {
   await page.click('table.docs tbody tr:first-child td.expand button');
   await page.waitForSelector('.doc-detail');
@@ -296,14 +230,21 @@ await step('field-sidebar', async () => {
   await page.waitForSelector('.topval', { timeout: 10000 });
   const n = await page.locator('.topval').count();
   console.log(`     topvalues=${n}`);
-  const anchor = await page.locator('.field-details').evaluate((el) => ({ left: el.style.left, top: el.style.top }));
-  assert.match(anchor.left, /px$/);
-  assert.match(anchor.top, /px$/);
+  const popup = await overlayBox(page, page.locator('.field-details'));
+  const anchor = await page.locator('.field-item:has-text("http.method")').boundingBox();
+  assert.ok(
+    popup.x >= anchor.x + anchor.width - 1 && popup.x - anchor.x - anchor.width <= 32,
+    'field details stay beside the selected sidebar field',
+  );
   await page.screenshot({ path: `${out}/04-field.png` });
   await page.click('.field-item:has-text("http.method") .act');
   await settled(page);
   const th = await page.locator('table.docs th').allTextContents();
   console.log(`     columns=${th.join('|')}`);
+  assert.ok(
+    th.some((h) => h.includes('http.method')),
+    'adding a field creates its table column',
+  );
   // a number field shows a summary and a ten-bar distribution above its top values
   await page.click('.field-item:has-text("http.latency_ms")');
   await page.waitForSelector('.stat-grid', { timeout: 10000 });
@@ -353,7 +294,7 @@ await step('patterns', async () => {
 await step('saved-search', async () => {
   // save the current query with its column, load it back after changing the query
   await page.click('.hits button:has-text("Saved searches")');
-  assert.equal(await page.locator('.popover').evaluate((el) => getComputedStyle(el).width), '360px');
+  await overlayBox(page, page.locator('.popover'));
   await page.fill('.popover input', 'smoke search');
   await page.click('.popover .btn.primary');
   const items = await page.locator('.popover .saved-list .item .t').allTextContents();
@@ -436,7 +377,11 @@ await step('visualize', async () => {
   await page.click('.header nav button:has-text("Visualize")');
   await page.waitForSelector('.visualize');
   await settled(page);
-  const paths = await page.locator('.vis-panel svg path').count();
+  const paths = await page
+    .locator(
+      '.vis-panel svg g[aria-label="area"] path, .vis-panel svg g[aria-label="line"] path, .vis-panel svg g[aria-label="bar"] rect, .vis-panel svg g[aria-label="rect"] rect',
+    )
+    .count();
   const cerr = await page.locator('.chart-error').count();
   console.log(
     `     svg paths=${paths} chartErrors=${cerr}` + (cerr ? ' ' + (await page.textContent('.chart-error')) : ''),
@@ -452,9 +397,11 @@ await step('visualize', async () => {
   const cbox = await page.locator('.vis-panel .chart-box').boundingBox();
   // find a spot inside a band: scan a few heights at a few x positions (the demo data is random)
   let tip = '';
+  let pointer;
   scan: for (const fx of [0.5, 0.4, 0.6, 0.3, 0.7]) {
     for (const f of [0.85, 0.8, 0.75, 0.7, 0.6, 0.5]) {
-      await page.mouse.move(cbox.x + cbox.width * fx, cbox.y + cbox.height * f);
+      pointer = { x: cbox.x + cbox.width * fx, y: cbox.y + cbox.height * f };
+      await page.mouse.move(pointer.x, pointer.y);
       await settled(page);
       tip = await page
         .locator('.chart-tip')
@@ -465,9 +412,15 @@ await step('visualize', async () => {
   }
   console.log(`     tooltip: ${tip.replace(/\s+/g, ' ').slice(0, 100)}`);
   if (!/click to filter/.test(tip)) throw new Error('no tooltip with filter hint: ' + tip);
-  const tipPosition = await page.locator('.chart-tip').evaluate((el) => ({ left: el.style.left, top: el.style.top }));
-  assert.match(tipPosition.left, /px$/);
-  assert.match(tipPosition.top, /px$/);
+  const tipBox = await overlayBox(page, page.locator('.chart-tip'));
+  assert.ok(
+    pointer.x >= tipBox.x - 40 && pointer.x <= tipBox.x + tipBox.width + 40,
+    'tooltip stays near the hovered datum horizontally',
+  );
+  assert.ok(
+    pointer.y >= tipBox.y - 40 && pointer.y <= tipBox.y + tipBox.height + 40,
+    'tooltip stays near the hovered datum vertically',
+  );
   await page.mouse.down();
   await page.mouse.up();
   await settled(page);
@@ -506,6 +459,8 @@ await step('visualize', async () => {
   const rows = await page.locator('table.data tbody tr').count();
   const heads = await page.locator('table.data th').allTextContents();
   console.log(`     table rows=${rows} heads=${heads.join('|')}`);
+  assert.ok(rows > 0, 'visualization table has result rows');
+  assert.deepEqual(heads.slice(-2), ['Count of records', 'Average of http.latency_ms']);
   await page.screenshot({ path: `${out}/07-table.png` });
   // top values x
   await page.click('.chart-types button[title="Bar"]');
@@ -515,6 +470,7 @@ await step('visualize', async () => {
   await settled(page);
   const bars = await page.locator('.vis-panel svg rect').count();
   console.log(`     terms bars=${bars}`);
+  assert.ok((await page.locator('.vis-panel svg g[aria-label="bar"] rect').count()) > 0, 'terms chart draws data bars');
   await settled(page);
   await page.screenshot({ path: `${out}/08-terms-bar.png` });
   // a numeric histogram picks its bucket width from the data
@@ -704,12 +660,11 @@ await step('sql-page', async () => {
   if (!hist.some((h) => h.startsWith('SELECT level'))) throw new Error('history without the statement');
   await page.keyboard.press('Escape');
 });
-await step('source-page', async () => {
+await step('local-same-name', async () => {
   await page.click('.header nav button:has-text("Data source")');
   await page.waitForSelector('.source-page');
   await page.screenshot({ path: `${out}/10-source.png` });
-});
-await step('local-same-name', async () => {
+
   await page.click('.kinds button:has-text("Local files")');
   await page.evaluate(async () => {
     const root = await navigator.storage.getDirectory();
@@ -863,11 +818,30 @@ await step('backup', async () => {
   console.log(`     ${dl.suggestedFilename()}: ${keys.length} entries (${keys.slice(0, 4).join(', ')} …)`);
   if (backup.app !== 'duckdive' || !keys.includes('ddv.settings') || !keys.includes('ddv.savedVis'))
     throw new Error('backup lacks entries');
+  const settings = JSON.parse(backup.items['ddv.settings']);
+  const changedTheme = settings.theme === 'dark' ? 'light' : 'dark';
+  await page.selectOption('.theme-select', changedTheme);
+  await page.evaluate(() => localStorage.setItem('ddv.savedVis', JSON.stringify({ version: 1, items: [] })));
+  assert.notEqual(await page.evaluate(() => localStorage.getItem('ddv.settings')), backup.items['ddv.settings']);
+  assert.notEqual(await page.evaluate(() => localStorage.getItem('ddv.savedVis')), backup.items['ddv.savedVis']);
   await page.setInputFiles('.backup-file', path);
   await page.waitForSelector('.alert.ok', { timeout: 10000 });
   await page.waitForFunction(() => !document.querySelector('.backup .alert.ok'), null, { timeout: 30000 }); // the reload
   await page.waitForSelector('.theme-select', { timeout: 120000 });
-  console.log('     restored and reloaded');
+  assert.equal(await page.locator('.theme-select').inputValue(), settings.theme ?? 'system');
+  assert.deepEqual(
+    await page.evaluate(() => ({
+      settings: localStorage.getItem('ddv.settings'),
+      views: localStorage.getItem('ddv.savedVis'),
+    })),
+    { settings: backup.items['ddv.settings'], views: backup.items['ddv.savedVis'] },
+  );
+  const saved = JSON.parse(backup.items['ddv.savedVis']);
+  const titles = (Array.isArray(saved) ? saved : saved.items).map((v) => v.title).sort();
+  await page.click('.header nav button:has-text("Visualize")');
+  await settled(page);
+  assert.deepEqual((await page.locator('.saved-list .item .t').allTextContents()).sort(), titles);
+  console.log('     changed settings and removed views restored after reload');
 });
 
 // A thrown exception the page swallowed is still a regression: count it like a failed step.

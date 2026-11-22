@@ -1,4 +1,5 @@
 // Launch Chromium with the Chrome build (dist/chrome/) loaded and open the app page.
+import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -79,4 +80,15 @@ export async function settled(page, timeout = 120000) {
     );
     if (!resumed) return;
   }
+}
+
+/** A visible overlay must fit on screen; returning its box allows anchor-specific checks. */
+export async function overlayBox(page, locator) {
+  const box = await locator.boundingBox();
+  const viewport = page.viewportSize();
+  assert.ok(box && box.width > 0 && box.height > 0, 'overlay has visible content');
+  assert.ok(box.x >= -1 && box.y >= -1, 'overlay starts inside the viewport');
+  assert.ok(box.x + box.width <= viewport.width + 1, 'overlay fits the viewport width');
+  assert.ok(box.y + box.height <= viewport.height + 1, 'overlay fits the viewport height');
+  return box;
 }

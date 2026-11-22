@@ -1,7 +1,7 @@
 // Log patterns: a message with its numbers, addresses and ids replaced by tags is its template;
 // grouping by the template shows what kinds of lines a text field holds. The masks are RE2
-// expressions run inside DuckDB (regexp_replace), and the same masks turn a template back into
-// a regular expression that matches its lines (a filter).
+// expressions run inside DuckDB (regexp_replace). Drill-down compares this same template
+// expression with the stored template value, preserving literal placeholder membership.
 import { lit } from './sql';
 
 export const MASKS: { tag: string; re: string }[] = [
@@ -17,18 +17,4 @@ export function templateExpr(expr: string): string {
   let e = expr;
   for (const m of MASKS) e = `regexp_replace(${e}, ${lit(m.re)}, ${lit(m.tag)}, 'g')`;
   return e;
-}
-
-/** An anchored RE2 expression matching every line of a template: text escaped, tags put back as their masks. */
-export function templateRegex(tpl: string): string {
-  const parts = tpl.split(/(<uuid>|<ip>|<hex>|<n>)/);
-  const body = parts
-    .map((p) => MASKS.find((m) => m.tag === p)?.re ?? p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-    .join('');
-  return `^${body}$`;
-}
-
-/** SQL of a filter that keeps the lines of a template. */
-export function templateFilterSql(expr: string, tpl: string): string {
-  return `regexp_matches(${expr}, ${lit(templateRegex(tpl))})`;
 }
