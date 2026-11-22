@@ -36,6 +36,7 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "node e2e/smoke.mjs && node e2e/comparison.mjs && node e2e/log-diff.mjs && node e2e/alb-analysis.mjs && node e2e/cloudfront-analysis.mjs && node e2e/vpc-flow-analysis.mjs && node e2e/cloudtrail-analysis.mjs && node e2e/source-regressions.mjs && node e2e/calendar-buckets.mjs",
     "test:cache": "node e2e/cache.mjs",
+    "diagnose:gzip": "DDV_GZIP_DIAGNOSTIC=1 SECTIONS=gzip-compatibility node e2e/cache.mjs",
     "screenshots": "node e2e/screenshots.mjs",
     "test": "pnpm run typecheck && pnpm run lint && pnpm run test:unit",
     "test:all": "pnpm run test && pnpm run build:e2e && pnpm run test:e2e && pnpm run test:cache"

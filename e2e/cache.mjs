@@ -369,7 +369,7 @@ const server = spawn(
   [new URL('./range-server.mjs', import.meta.url).pathname, dataDir, String(dataPort)],
   {
     stdio: 'inherit',
-    env: { ...process.env, NOCORS: '1', DDV_RUN: runId },
+    env: { ...process.env, NOCORS: '1', DDV_RUN: runId, DDV_VERIFY_SIGV4: '1' },
   },
 );
 let serverExited = null;
@@ -390,13 +390,17 @@ for (let i = 0; ; i++) {
   await new Promise((r) => setTimeout(r, 100));
 }
 
-const { context, page, appUrl } = await launchExtension();
-const base = appUrl;
+let context;
+let page;
+let base;
 const errors = [];
-page.on('pageerror', (e) => errors.push(e.message));
-page.on('console', (m) => {
-  if (m.type() === 'error') errors.push(m.text());
-});
+const pageErrors = [];
+const watchErrors = (tab) => {
+  tab.on('pageerror', (error) => pageErrors.push(error.message));
+  tab.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+};
 let failed = 0;
 const check = (name, cond, detail = '') => {
   console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}${detail ? ' · ' + detail : ''}`);
@@ -453,22 +457,76 @@ const runQuery = async (q) => {
   return page.textContent('.hits .n');
 };
 
-// Each section is one independent scenario: an exception ends that section (counted as a
-// failure, with a screenshot) and the next one still runs. Later sections do not rely on state
-// left by earlier ones beyond the fixtures on disk.
-// SECTIONS=name,name runs only those (they are independent), e.g. while working on one of them.
+// Each section owns a fresh browser profile and an explicit source, range and cache.
+// SECTIONS=name,name selects scenarios without relying on earlier sections.
 const only = process.env.SECTIONS ? process.env.SECTIONS.split(',') : null;
 const section = async (name, fn) => {
   if (only && !only.includes(name)) return;
+  if (name === 'gzip-compatibility' && process.env.DDV_GZIP_DIAGNOSTIC !== '1') return;
+  const errorsBefore = pageErrors.length;
+  let profile;
   try {
+    const app = await launchExtension();
+    ({ context, page } = app);
+    profile = app.userDataDir;
+    base = `${app.appUrl}?section=${name}`;
+    watchErrors(page);
+    context.on('page', watchErrors);
+    await waitReady(page);
+    await settled(page);
+    await page.evaluate((port) => {
+      localStorage.clear();
+      localStorage.setItem('ddv.lang', 'en');
+      localStorage.setItem(
+        'ddv.source',
+        JSON.stringify({
+          kind: 'url',
+          urls: `http://localhost:${port}/logs.parquet`,
+          authMode: 'static',
+          format: 'auto',
+          s3: {
+            region: 'ap-northeast-1',
+            endpoint: `http://localhost:${port}`,
+            urlStyle: 'path',
+            accessKeyId: 'AKIAEXAMPLE',
+            secretAccessKey: 'secretexample',
+            sessionToken: '',
+          },
+          timeField: 'ts',
+          maxFiles: 0,
+        }),
+      );
+    }, dataPort);
+    const state = { search: { query: '', filters: [], range: { from: 'now-7d', to: 'now' } } };
+    await page.goto(`${base}#/discover?s=${Buffer.from(JSON.stringify(state)).toString('base64url')}`);
+    await waitReady(page);
+    await settled(page);
+    if (process.env.DDV_INJECT_PAGE_ERROR === name) {
+      await Promise.all([
+        page.waitForEvent('pageerror'),
+        page.evaluate(() => {
+          setTimeout(() => {
+            throw new Error('cache test pageerror probe');
+          }, 0);
+        }),
+      ]);
+    }
     await fn();
   } catch (e) {
     failed++;
     console.log(`FAIL ${name}: exception ${e.message.split('\n')[0]}`);
-    await page.screenshot({ path: `${out}/fail-cache-${name}.png` }).catch(() => undefined);
+    await page?.screenshot({ path: `${out}/fail-cache-${name}.png` }).catch(() => undefined);
+  } finally {
+    await context?.close();
+    context = undefined;
+    if (profile) rmSync(profile, { recursive: true, force: true });
+    const unexpected = pageErrors.slice(errorsBefore);
+    if (unexpected.length) {
+      failed += unexpected.length;
+      console.log(`FAIL ${name}: unhandled page errors: ${unexpected.join(' | ')}`);
+    }
   }
 };
-let srv3;
 let r;
 let rows;
 const q = (sql) =>
@@ -536,6 +594,10 @@ await section('opfs-and-http-parquet', async () => {
   const ping = await page.evaluate(() => window.__ddv.cachePing());
   check('OPFS range cache available', !ping.opfsError, ping.opfsError ?? '');
   await page.evaluate(() => window.__ddv.cacheClear());
+  // Drop DuckDB's own read buffers too: they can otherwise hide chunks removed by cacheClear.
+  await page.reload();
+  await waitReady(page);
+  await settled(page);
 
   // Connect to the parquet served over HTTP without CORS headers (host permission does the work).
   await page.click('.kinds button:has-text("S3 / HTTPS URL")');
@@ -568,12 +630,14 @@ await section('opfs-and-http-parquet', async () => {
   );
   check('origin bytes unchanged', srv2.bytesSent === srv1.bytesSent, `${srv1.bytesSent} -> ${srv2.bytesSent}`);
 
+  // Config acknowledgement persists the current index; do not race the debounced save on reload.
+  await page.evaluate(() => window.__ddv.cacheSetConfig({}));
   // Reload: a fresh DuckDB worker must find the chunks in OPFS and read nothing from the origin.
   await page.reload();
   await page.waitForSelector('.hits .n', { timeout: 120000 });
   const hits3 = await runQuery('status:>=500');
   const s3 = await swStats();
-  srv3 = await serverStats();
+  const srv3 = await serverStats();
   check(
     'after reload: served from disk cache',
     s3.bytesFromCache > 0 && s3.bytesFromNetwork === 0 && s3.chunkMisses === 0,
@@ -597,6 +661,10 @@ await section('opfs-and-http-parquet', async () => {
 });
 
 await section('second-tab', async () => {
+  // Warm this scenario's own source; it must work with SECTIONS=second-tab.
+  await srcRows();
+  const warm = await page.evaluate(() => window.__ddv.cacheFiles({ all: true }).then((r) => r.summary));
+  check('first tab warmed its own cache', warm.cachedBytes > 0);
   // A second tab cannot own the cache (the first holds the lock) but opens the slab read-only:
   // it serves the chunks the first tab stored and keeps nothing of its own downloads.
   const tab2 = await context.newPage();
@@ -627,6 +695,8 @@ await section('second-tab', async () => {
 });
 
 await section('cache-disabled', async () => {
+  await srcRows();
+  const before = await serverStats();
   // Disable the cache and start a fresh DuckDB (reload): reads go to origin again.
   await page.evaluate(() => window.__ddv.cacheSetConfig({ enabled: false }));
   await page.reload();
@@ -635,7 +705,11 @@ await section('cache-disabled', async () => {
   await page.waitForSelector('.hits .n', { timeout: 120000 });
   await runQuery('status:>=500 AND method:PUT');
   const srv4 = await serverStats();
-  check('disabled cache reads from origin', srv4.bytesSent > srv3.bytesSent, `${srv3.bytesSent} -> ${srv4.bytesSent}`);
+  check(
+    'disabled cache reads from origin',
+    srv4.bytesSent > before.bytesSent,
+    `${before.bytesSent} -> ${srv4.bytesSent}`,
+  );
   await page.evaluate(() => window.__ddv.cacheSetConfig({ enabled: true }));
 });
 
@@ -705,11 +779,23 @@ await section('s3-static-keys', async () => {
   const srvAfter = await serverStats();
   const swS3 = await swStats();
   const s3file = Object.keys(swS3.files).find((k) => k.includes('/bucket/logs.parquet'));
+  check('valid signatures are accepted', srvAfter.invalidSignatures === srvBefore.invalidSignatures);
   check(
     's3 requests are SigV4 signed and go through the cache',
     srvAfter.signedRequests > srvBefore.signedRequests && !!s3file,
     `signed=${srvAfter.signedRequests - srvBefore.signedRequests} hits=${hitsS3} cachedFile=${s3file}`,
   );
+  const signed = srvAfter.lastSignedRequest;
+  for (const change of ['signature', 'path', 'date']) {
+    const headers = { ...signed.headers };
+    let path = signed.path;
+    if (change === 'signature')
+      headers.authorization = headers.authorization.replace(/Signature=[0-9a-f]+$/, 'Signature=' + '0'.repeat(64));
+    else if (change === 'date') headers['x-amz-date'] = '20000101T000000Z';
+    else path += (path.includes('?') ? '&' : '?') + 'tampered=1';
+    const response = await fetch(`http://localhost:${dataPort}${path}`, { method: signed.method, headers });
+    check(`S3 rejects a tampered ${change}`, response.status === 403, await response.text());
+  }
 });
 
 await section('sts-credentials', async () => {
@@ -1010,6 +1096,10 @@ await section('large-source-confirmation', async () => {
     { timeout: 60000 },
   );
   await page.fill('.source-page .field-row:has-text("Warn when more files") input', '1');
+  await page.fill(
+    '.source-page textarea',
+    's3://bucket/AWSLogs/123456789012/elasticloadbalancing/ap-northeast-1/{yyyy}/{MM}/{dd}/123456789012_elasticloadbalancing_ap-northeast-1_app.alb-app-dev.*.log.gz',
+  );
   const srvL0 = await serverStats();
   await page.click('.source-page button:has-text("Connect")');
   const banner = page.locator('.connect-confirm');
@@ -1273,14 +1363,8 @@ await section('templates', async () => {
   );
 });
 
-await section('concatenated-gzip', async () => {
-  // ---- concatenated gzip: DuckDB reads these itself and silently drops rows at member boundaries ----
-  // The 3 fixtures hold 3000 + 20000 + 100 = 23100 lines. DuckDB's gzip reader only continues into
-  // the next member when the read that filled its 32 KB buffer was a full one (duckdb
-  // src/common/compressed_file_system.cpp) and otherwise closes the file where the footer sits
-  // (gzip_file_system.cpp, "Only footer is available"), so a short read at a boundary ends the file
-  // early with no error. This check records that loss; it fails once DuckDB stops dropping rows,
-  // which is the signal to convert it into an equality assertion.
+await section('gzip-compatibility', async () => {
+  // Opt-in diagnostic: report dependency compatibility without making data loss a passing product contract.
   const TOTAL = 3000 + 20000 + 100;
   await openSource();
   await page.fill('.source-page textarea', 's3://bucket/multigz/{yyyy}/{MM}/{dd}/*.log.gz');
@@ -1295,9 +1379,18 @@ await section('concatenated-gzip', async () => {
   const multiRows = await q('SELECT count(*) n FROM src');
   const got = Number(multiRows?.[0]?.n);
   check(
-    'concatenated gzip: read directly, rows are lost at member boundaries (known DuckDB behaviour)',
-    !multiErr && got > 0 && got < TOTAL,
-    multiErr ?? `${got} of ${TOTAL} rows (${TOTAL - got} lost); equal to ${TOTAL} means DuckDB fixed it`,
+    'gzip diagnostic query completed',
+    !multiErr && Number.isInteger(got) && got > 0,
+    multiErr ?? `${got} of ${TOTAL} rows`,
+  );
+  console.log(
+    'DIAGNOSTIC gzip compatibility:',
+    JSON.stringify({
+      engine: (await q('SELECT version() AS v'))[0]?.v,
+      expectedRows: TOTAL,
+      actualRows: got,
+      missingRows: TOTAL - got,
+    }),
   );
   const cachedM = (await page.evaluate(() => window.__ddv.cacheFiles({ all: true }))).files.filter((f) =>
     /multigz/.test(f.url),
@@ -1359,6 +1452,5 @@ await section('damaged-gzip', async () => {
 });
 
 if (errors.length) console.log('console errors:', errors.slice(0, 10));
-await context.close();
 server.kill();
 process.exit(failed ? 1 : 0);

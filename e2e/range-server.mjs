@@ -1,6 +1,7 @@
 // Tiny static file server with HTTP Range + CORS support, standing in for S3 in tests.
 //   node e2e/range-server.mjs <dir> <port>
 import { createServer } from 'node:http';
+import { verifySigV4 } from './sigv4.mjs';
 import { createReadStream, readdirSync, statSync } from 'node:fs';
 import { join, normalize, relative } from 'node:path';
 
@@ -55,6 +56,8 @@ const noCors = process.env.NOCORS === '1';
 let requests = 0;
 let bytesSent = 0;
 let signedRequests = 0;
+let invalidSignatures = 0;
+let lastSignedRequest = null;
 let tokenRequests = 0;
 let headRequests = 0;
 
@@ -70,6 +73,8 @@ const server = createServer((req, res) => {
         requests,
         bytesSent,
         signedRequests,
+        invalidSignatures,
+        lastSignedRequest,
         tokenRequests,
         headRequests,
       }),
@@ -90,6 +95,20 @@ const server = createServer((req, res) => {
     res.end();
     return;
   }
+  if (req.headers.authorization) {
+    const valid = verifySigV4(req.method, req.url, req.headers);
+    if (process.env.DDV_VERIFY_SIGV4 === '1' && !valid) {
+      invalidSignatures++;
+      requests++;
+      res.writeHead(403, cors);
+      res.end('SignatureDoesNotMatch');
+      return;
+    }
+    if (valid) {
+      signedRequests++;
+      lastSignedRequest = { method: req.method, path: req.url, headers: req.headers };
+    }
+  }
   // ListObjectsV2 (path style)
   if (req.method === 'GET' && url.searchParams.get('list-type') === '2') {
     const bucket = url.pathname.replace(/^\/|\/$/g, '');
@@ -102,8 +121,6 @@ const server = createServer((req, res) => {
       url.searchParams.get('continuation-token') ?? '',
     );
     requests++;
-    if (req.headers.authorization && /^AWS4-HMAC-SHA256/.test(req.headers.authorization) && req.headers['x-amz-date'])
-      signedRequests++;
     if (!xml) {
       res.writeHead(404, { ...cors, 'content-type': 'application/xml' });
       res.end('<Error><Code>NoSuchBucket</Code><Message>no such bucket</Message></Error>');
@@ -161,8 +178,6 @@ const server = createServer((req, res) => {
         ua: (req.headers['user-agent'] || '').slice(0, 40),
       }),
     );
-  if (req.headers.authorization && /^AWS4-HMAC-SHA256/.test(req.headers.authorization) && req.headers['x-amz-date'])
-    signedRequests++;
   if (req.headers['x-amz-security-token']) tokenRequests++;
   if (req.method === 'HEAD') headRequests++;
   const etag = `"${st.size}-${Math.floor(st.mtimeMs)}"`;
