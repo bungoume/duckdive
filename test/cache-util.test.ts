@@ -29,6 +29,11 @@ describe('cacheKey', () => {
     expect(
       cacheKey('https://b.s3.amazonaws.com/k?X-Amz-Signature=abc&X-Amz-Date=1&x-amz-security-token=t&keep=1#frag'),
     ).toBe('https://b.s3.amazonaws.com/k?keep=1');
+    expect(cacheKey('https://b.s3.amazonaws.com/k?X-Amz-Signature=different&keep=1')).toBe(
+      'https://b.s3.amazonaws.com/k?keep=1',
+    );
+    expect(cacheKey('https://b.s3.amazonaws.com/other?keep=1')).toBe('https://b.s3.amazonaws.com/other?keep=1');
+    expect(cacheKey('https://b.s3.amazonaws.com/k?keep=2')).toBe('https://b.s3.amazonaws.com/k?keep=2');
     expect(cacheKey('https://b.s3.amazonaws.com/k?AWSAccessKeyId=A&Signature=s&Expires=1')).toBe(
       'https://b.s3.amazonaws.com/k',
     );
@@ -38,10 +43,6 @@ describe('cacheKey', () => {
     expect(cacheKey('https://storage.googleapis.com/b/k?X-Goog-Signature=x&X-Goog-Algorithm=y')).toBe(
       'https://storage.googleapis.com/b/k',
     );
-  });
-
-  it('is stable for the same object signed twice', () => {
-    expect(cacheKey('https://h/k?X-Amz-Signature=1')).toBe(cacheKey('https://h/k?X-Amz-Signature=2'));
   });
 });
 

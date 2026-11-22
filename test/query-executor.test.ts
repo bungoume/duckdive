@@ -5,13 +5,12 @@ import { invalidateQueries } from '../src/queryEpoch';
 import { CancelledError } from '../src/net';
 
 it('shares an in-flight read and cancels only after its last owner leaves', async () => {
-  let finish!: (r: { rows: []; columns: []; ms: number }) => void;
-  const execute = vi.fn(
-    (_sql: string, _signal?: AbortSignal) =>
-      new Promise<{ rows: []; columns: []; ms: number }>((resolve) => {
-        finish = resolve;
-      }),
-  );
+  let stopped!: Promise<void>;
+  const execute = vi.fn(async (_sql: string, signal?: AbortSignal) => {
+    stopped = new Promise<void>((resolve) => signal!.addEventListener('abort', () => resolve(), { once: true }));
+    await stopped;
+    throw new CancelledError();
+  });
   const read = createQueryExecutor(execute);
   const a = new AbortController();
   const b = new AbortController();
@@ -22,14 +21,39 @@ it('shares an in-flight read and cancels only after its last owner leaves', asyn
   await cancelled;
   expect(execute).toHaveBeenCalledOnce();
   expect(execute.mock.calls[0][1]?.aborted).toBe(false);
-  finish({ rows: [], columns: [], ms: 1 });
-  await second;
+  const lastCancelled = expect(second).rejects.toBeInstanceOf(CancelledError);
+  b.abort();
+  expect(execute.mock.calls[0][1]?.aborted).toBe(true);
+  await Promise.all([lastCancelled, stopped]);
 });
 
 describe('read ownership', () => {
+  it('delivers the shared result to the owner that remains', async () => {
+    let finish!: (value: { rows: []; columns: []; ms: number }) => void;
+    const execute = vi.fn(
+      (_sql: string, _signal?: AbortSignal) =>
+        new Promise<{ rows: []; columns: []; ms: number }>((resolve) => (finish = resolve)),
+    );
+    const read = createQueryExecutor(execute);
+    const owner = new AbortController();
+    const first = read('SELECT 1', owner.signal);
+    const survivor = read('SELECT 1');
+    const cancelled = expect(first).rejects.toBeInstanceOf(CancelledError);
+    owner.abort();
+    await cancelled;
+    expect(execute.mock.calls[0][1]?.aborted).toBe(false);
+    const result = { rows: [] as [], columns: [] as [], ms: 1 };
+    finish(result);
+    await expect(survivor).resolves.toBe(result);
+    expect(execute).toHaveBeenCalledOnce();
+  });
+
   it('aborts abandoned work and does not reuse it on a replacement search', async () => {
+    const stopped: Promise<void>[] = [];
     const execute = vi.fn(async (_sql: string, signal?: AbortSignal) => {
-      await new Promise<void>((resolve) => signal?.addEventListener('abort', () => resolve(), { once: true }));
+      const end = new Promise<void>((resolve) => signal!.addEventListener('abort', () => resolve(), { once: true }));
+      stopped.push(end);
+      await end;
       throw new CancelledError();
     });
     const read = createQueryExecutor(execute);
@@ -38,7 +62,9 @@ describe('read ownership', () => {
       const result = read('SELECT 1', owner.signal);
       const rejected = expect(result).rejects.toBeInstanceOf(CancelledError);
       owner.abort();
+      expect(execute.mock.calls[i][1]?.aborted).toBe(true);
       await rejected;
+      await stopped[i];
     }
     expect(execute).toHaveBeenCalledTimes(2);
   });

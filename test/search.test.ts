@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { timeContext } from '../src/datemath';
 import type { Field } from '../src/fields';
 import { SearchQueryError, parseQuery, searchToSql } from '../src/search';
 import { resetSettings, updateSettings } from '../src/settings';
@@ -163,12 +164,11 @@ describe('searchToSql', () => {
 describe('date math in ranges', () => {
   const fields = [f('ts', 'date')];
   it('resolves now-based bounds to timestamp literals, rounding an inclusive upper bound up', () => {
-    expect(searchToSql('ts:>now-1h', fields)).toMatch(/^\("ts" > TIMESTAMP '\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3}'\)$/);
-    const sql = searchToSql('ts:[now/d TO now/d]', fields);
-    expect(sql).toMatch(
-      /"ts" >= TIMESTAMP '\d{4}-\d\d-\d\d \d\d:00:00\.000' AND "ts" <= TIMESTAMP '\d{4}-\d\d-\d\d \d\d:59:59\.999'/,
+    const context = timeContext(new Date('2026-09-22T12:34:56.789Z'));
+    expect(searchToSql('ts:>now-1h', fields, context)).toBe(`("ts" > TIMESTAMP '2026-09-22 11:34:56.789')`);
+    expect(searchToSql('ts:[now/d TO now/d]', fields, context)).toBe(
+      `("ts" >= TIMESTAMP '2026-09-22 00:00:00.000' AND "ts" <= TIMESTAMP '2026-09-22 23:59:59.999')`,
     );
-    expect(searchToSql('ts:>="2026-01-01"', fields)).toBe(`("ts" >= TIMESTAMP '2026-01-01 00:00:00.000')`);
     expect(() => searchToSql('ts:>now-1x', fields)).toThrow(/not a date/);
   });
 });

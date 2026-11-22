@@ -109,26 +109,21 @@ describe('switching sources', () => {
     expect(TestConnection().attached).toEqual(attachedA);
   });
 
-  it('keeps the old source identity and data after a listing failure, with the new form editable', async () => {
-    attach.mockRejectedValueOnce(new Error('Listing failed'));
+  it.each([
+    { phase: 'list' as const, error: 'Listing failed' },
+    { phase: 'db' as const, error: 'Schema failed' },
+  ])('keeps the old session, saved source and editable candidate after $phase failure', async ({ phase, error }) => {
+    attach.mockImplementationOnce(async (_cfg, _files, _creds, _range, _filters, opts: AttachOptions) => {
+      opts.onProgress?.('Preparing source', phase);
+      throw new Error(error);
+    });
     await TestConnection().switchSource(sourceB);
     const state = TestConnection();
     expect(state.source.name).toBe('A');
     expect(state.attached).toEqual(attachedA);
     expect(state.formSource.name).toBe('B');
-    expect(state.attachError).toBe('Listing failed');
+    expect(state.attachError).toBe(error);
     expect(loadSource().name).toBe('A');
-  });
-
-  it('keeps the old session when candidate validation fails', async () => {
-    attach.mockImplementationOnce(async (_cfg, _files, _creds, _range, _filters, opts: AttachOptions) => {
-      opts.onProgress?.('Creating view', 'db');
-      throw new Error('Schema failed');
-    });
-    await TestConnection().switchSource(sourceB);
-    expect(TestConnection().attached).toEqual(attachedA);
-    expect(TestConnection().source.name).toBe('A');
-    expect(TestConnection().formSource.name).toBe('B');
   });
 
   it('commits the new source and its data together after a successful retry', async () => {

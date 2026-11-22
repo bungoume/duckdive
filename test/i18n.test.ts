@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { t, tx } from '../src/i18n';
+import { h } from 'preact';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { getLang, setLang, t, tx } from '../src/i18n';
 import { de } from '../src/i18n/de';
 import { en } from '../src/i18n/en';
 import { es } from '../src/i18n/es';
@@ -32,14 +33,25 @@ describe('t', () => {
 });
 
 describe('tx', () => {
-  it('splits the message around the placeholders and puts the nodes in their places', () => {
-    // a message that begins with one placeholder and has two of them next to each other
-    expect(tx('app.large.text', { files: ['F'], bytes: ['B'], threshold: 'T' })).toEqual(
-      expect.arrayContaining([['F'], ['B']]),
-    );
-    const parts = tx('app.gate.files', { n: ['N'] });
-    expect(parts).toContain(parts.find((p) => Array.isArray(p)));
-    // an unknown placeholder stays as written rather than disappearing
-    expect(tx('app.large.files', {}).join('')).toContain('{n}');
+  const originalLang = getLang();
+  beforeEach(() => setLang('en'));
+  afterEach(() => setLang(originalLang));
+
+  it('preserves adjacent leading nodes, intervening text and trailing text in order', () => {
+    const files = h('strong', null, '3 files');
+    const bytes = h('span', null, ' (4 MB)');
+    expect(tx('app.large.text', { files, bytes, threshold: 2 })).toEqual([
+      files,
+      bytes,
+      ' match this pattern and time range (threshold ',
+      2,
+      '). Nothing has been read yet. Continuing creates the view over all of them; the first query then downloads what it needs. Narrow the time range, add a name prefix or a filter on a captured column, or continue.',
+    ]);
+  });
+
+  it('keeps a leading node and leaves an absent placeholder at its original position', () => {
+    const count = h('b', null, '3');
+    expect(tx('app.gate.files', { n: count })).toEqual([count, ' files']);
+    expect(tx('app.large.files', {})).toEqual(['{n}', ' files']);
   });
 });
