@@ -15,6 +15,10 @@ on:
 # Nothing is granted by default; the jobs below ask for what they need.
 permissions: {}
 
+# No job here may restore or save a cache: the build produces the files that go to the stores, and
+# a poisoned cache entry would end up inside them. GitHub enforces this for every step.
+cache-mode: none
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
@@ -52,8 +56,6 @@ jobs:
         with:
           ref: ${{ needs.release-please.outputs.tag_name }}
           persist-credentials: false
-      # No dependency cache here: this job produces the file that goes to the Web Store, and a
-      # poisoned cache entry would end up inside it.
       - uses: pnpm/setup@a0881977cd8ea73b1ed212236c99ca10dcc80cf4 # v3.1.1
         with:
           runtime: node@26

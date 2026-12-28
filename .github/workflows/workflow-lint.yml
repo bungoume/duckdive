@@ -1,6 +1,6 @@
 name: Workflow lint
 
-# The workflows themselves: actionlint checks their syntax, expressions and shell snippets,
+# The workflows themselves: arbitre checks their syntax, expressions and shell snippets,
 # zizmor audits them for the mistakes that turn a workflow into a way in (unpinned actions,
 # credentials left in the checkout, permissions wider than the job needs). Prettier already
 # formats the YAML, so no second formatter runs here.
@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   lint:
-    name: actionlint, zizmor
+    name: arbitre, zizmor
     # Two downloaded binaries and nothing else, so the slim image is enough.
     runs-on: ubuntu-slim
     timeout-minutes: 10
@@ -31,16 +31,18 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install actionlint
+      # A maintained fork of actionlint, which has had no release since March 2026 and rejects
+      # newer syntax such as cache-mode.
+      - name: Install arbitre
         env:
-          # renovate: datasource=github-release-attachments depName=rhysd/actionlint
-          ACTIONLINT_VERSION: 'v1.7.12'
-          ACTIONLINT_SHA256: '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8'
+          # renovate: datasource=github-release-attachments depName=jdx/arbitre
+          ARBITRE_VERSION: 'v3.1.0'
+          ARBITRE_SHA256: '158fc62366da34cf3461e2b606ca64026c62bbc1c85b2e4b97d31a64ed9a13e9'
         run: |
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/actionlint.tar.gz" \
-            "https://github.com/rhysd/actionlint/releases/download/${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION#v}_linux_amd64.tar.gz"
-          echo "${ACTIONLINT_SHA256}  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum -c -
-          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/arbitre.tar.gz" \
+            "https://github.com/jdx/arbitre/releases/download/${ARBITRE_VERSION}/arbitre_${ARBITRE_VERSION#v}_linux_amd64.tar.gz"
+          echo "${ARBITRE_SHA256}  $RUNNER_TEMP/arbitre.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/arbitre.tar.gz" -C "$RUNNER_TEMP" arbitre
 
       - name: Install zizmor
         env:
@@ -53,11 +55,11 @@ jobs:
           echo "${ZIZMOR_SHA256}  $RUNNER_TEMP/zizmor.tar.gz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/zizmor.tar.gz" -C "$RUNNER_TEMP" zizmor
 
-      # The matcher turns actionlint's output into annotations on the pull request's diff.
-      - name: Run actionlint
+      # The correctness profile leaves the security rules to zizmor. The github format turns the
+      # findings into annotations on the pull request's diff.
+      - name: Run arbitre
         run: |
-          echo "::add-matcher::.github/problem-matchers/actionlint.json"
-          "$RUNNER_TEMP/actionlint" -color
+          "$RUNNER_TEMP/arbitre" --profile correctness --format github
 
       - name: Run zizmor
         run: |

@@ -62,7 +62,7 @@
   "customManagers": [
     {
       "customType": "regex",
-      "description": "CLI tools pinned in a workflow as an adjacent `<TOOL>_VERSION` / `<TOOL>_SHA256` pair below a `# renovate:` comment (duckdb, gitleaks, actionlint, zizmor): the release tag and the sha256 of the asset are refreshed together.",
+      "description": "CLI tools pinned in a workflow as an adjacent `<TOOL>_VERSION` / `<TOOL>_SHA256` pair below a `# renovate:` comment (duckdb, gitleaks, arbitre, zizmor): the release tag and the sha256 of the asset are refreshed together.",
       "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
       "matchStrings": [
         "# renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>\\S+)\\s+[A-Z_]+_VERSION: '(?<currentValue>[^']+)'\\s+[A-Z_]+_SHA256: '(?<currentDigest>[0-9a-f]{64})'"
