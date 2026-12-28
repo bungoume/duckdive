@@ -268,7 +268,11 @@ export function DataSource(props: {
 
         {cfg.kind === 'demo' && <div class="alert info">{t('ds.demo.hint')}</div>}
 
-        {props.error && <div class="alert error">{props.error}</div>}
+        {props.error && (
+          <div role="alert" class="alert error">
+            {props.error}
+          </div>
+        )}
         <div class="row end" style="margin-top:8px;gap:10px;align-items:center">
           {props.busy && props.progress && (
             <span class="hint connect-progress" style="margin-right:auto">

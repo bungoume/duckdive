@@ -41,12 +41,12 @@ export function ConnectedCard(props: { attached: AttachedSource; onTimeField: (n
         </div>
       )}
       {a.warning && (
-        <div class="alert error" style="font-family:inherit">
+        <div role="alert" class="alert error" style="font-family:inherit">
           {a.warning}
         </div>
       )}
       {!a.warning && a.totalBytes !== null && a.totalBytes > LARGE_MB * 1048576 && (
-        <div class="alert error" style="font-family:inherit">
+        <div role="alert" class="alert error" style="font-family:inherit">
           {t('ds.connected.large', { mb: (a.totalBytes / 1048576).toFixed(0) })}
         </div>
       )}

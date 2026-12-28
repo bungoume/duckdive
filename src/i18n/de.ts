@@ -285,6 +285,7 @@ export const de: Messages = {
   'share.hintNoSource': 'Lokale Dateien passen nicht in einen Link; der Empfänger muss sie selbst auswählen.',
 
   // ---- SQL page ----
+  'sql.statement': 'SQL-Anweisung',
   'sql.run': 'Ausführen',
   'sql.running': 'Läuft…',
   'sql.currentSearch': 'Aktuelle Suche',

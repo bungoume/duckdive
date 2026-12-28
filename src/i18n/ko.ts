@@ -284,6 +284,7 @@ export const ko: Messages = {
   'share.hintNoSource': '로컬 파일은 링크에 담을 수 없습니다. 받는 사람이 직접 선택해야 합니다.',
 
   // ---- SQL page ----
+  'sql.statement': 'SQL 문',
   'sql.run': '실행',
   'sql.running': '실행 중…',
   'sql.currentSearch': '현재 검색 조건',

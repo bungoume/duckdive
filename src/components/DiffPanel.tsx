@@ -116,7 +116,11 @@ export function DiffPanel(props: {
         </div>
       )}
       {!plan && <div class="empty">{compiled.error ?? t('diff.unavailable')}</div>}
-      {error && <div class="alert error">{error}</div>}
+      {error && (
+        <div role="alert" class="alert error">
+          {error}
+        </div>
+      )}
       {plan && !data && !error && <div class="empty">{t('common.loading')}</div>}
       {data && (
         <>

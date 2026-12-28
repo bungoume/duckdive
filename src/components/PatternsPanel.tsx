@@ -78,7 +78,11 @@ export function PatternsPanel(props: {
       </div>
       <p class="hint">{t('pat.hint')}</p>
       {!field && <div class="hint">{t('pat.none')}</div>}
-      {error && <div class="alert error">{error}</div>}
+      {error && (
+        <div role="alert" class="alert error">
+          {error}
+        </div>
+      )}
       {result && (
         <table class="data patterns-table">
           <thead>

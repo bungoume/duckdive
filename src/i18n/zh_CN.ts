@@ -278,6 +278,7 @@ export const zh_CN: Messages = {
   'share.hintNoSource': '本地文件无法随链接传递，接收者需要自行选择。',
 
   // ---- SQL page ----
+  'sql.statement': 'SQL 语句',
   'sql.run': '运行',
   'sql.running': '运行中…',
   'sql.currentSearch': '当前搜索条件',

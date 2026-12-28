@@ -80,7 +80,11 @@ export function ExportMenu(props: {
           />
         </FormField>
         <p class="hint">{props.columns.length ? t('exp.hint.columns') : t('exp.hint.all')}</p>
-        {error && <div class="alert error">{error}</div>}
+        {error && (
+          <div role="alert" class="alert error">
+            {error}
+          </div>
+        )}
         <div class="row end">
           <button class="btn primary small" onClick={() => void run()} disabled={busy}>
             {busy ? t('exp.running') : t('exp.download')}

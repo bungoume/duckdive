@@ -170,7 +170,11 @@ export function S3Section(props: {
               <span class="hint">{t('ds.oidc.notSignedIn', { ext: isExtension ? '' : t('ds.oidc.extOnly') })}</span>
             )}
           </div>
-          {authError && <div class="alert error mt8">{authError}</div>}
+          {authError && (
+            <div role="alert" class="alert error mt8">
+              {authError}
+            </div>
+          )}
         </>
       )}
     </div>

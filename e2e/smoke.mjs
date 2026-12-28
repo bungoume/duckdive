@@ -821,6 +821,25 @@ await step('shortcuts', async () => {
   console.log(`     focused=${focused} range: ${before} -> ${after}`);
   if (!focused || before === after) throw new Error('shortcuts');
 });
+await step('accessibility', async () => {
+  await page.click('.header nav button:has-text("SQL")');
+  assert.equal(await page.locator('.header nav [aria-current="page"]').textContent(), 'SQL');
+  assert.equal(await page.getByRole('textbox', { name: 'SQL statement' }).count(), 1);
+  const history = page.getByRole('button', { name: 'History', exact: true });
+  assert.equal(await history.getAttribute('aria-expanded'), 'false');
+  await history.click();
+  assert.equal(await history.getAttribute('aria-expanded'), 'true');
+  await page.locator('.sql-history button').first().focus();
+  await page.waitForTimeout(100); // Preact runs the effect that listens for Escape after the next frame
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('.popover').count(), 0);
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'History');
+  await page.click('.sql-page button.primary');
+  await settled(page);
+  assert.equal(await page.locator('.sql-result [role="alert"], .sql-result [role="status"]').count(), 1);
+  await page.click('.header nav button:has-text("Discover")');
+  await settled(page);
+});
 await step('theme', async () => {
   await page.click('.header nav button:has-text("Settings")');
   await page.waitForSelector('.theme-select');

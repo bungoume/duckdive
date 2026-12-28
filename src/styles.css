@@ -457,3 +457,6 @@ kbd { font-family: var(--k-mono); font-size: 11px; border: 1px solid var(--k-bor
 .trail-ranking .analysis-table-scroll { max-height: 210px; }
 .trail-identity { max-width: 340px; overflow-wrap: anywhere; white-space: normal; }
 @media (max-width: 1200px) { .trail-rankings { grid-template-columns: minmax(0, 1fr); } }
+
+/* The colour of the dot and the text next to it already say that something is running. */
+@media (prefers-reduced-motion: reduce) { .dot.busy, .spinner, .loading-bar { animation: none; } }

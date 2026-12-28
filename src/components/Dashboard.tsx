@@ -70,7 +70,11 @@ function Tile(props: TileProps) {
           ✕
         </button>
       </div>
-      {err && <div class="alert error">{err}</div>}
+      {err && (
+        <div role="alert" class="alert error">
+          {err}
+        </div>
+      )}
       {result && chart === 'table' && (
         <DataTable
           result={result}

@@ -291,6 +291,7 @@ export const fr: Messages = {
     'Les fichiers locaux ne peuvent pas voyager dans un lien ; le destinataire doit les choisir lui-même.',
 
   // ---- SQL page ----
+  'sql.statement': 'Instruction SQL',
   'sql.run': 'Exécuter',
   'sql.running': 'Exécution…',
   'sql.currentSearch': 'Recherche actuelle',

@@ -282,7 +282,11 @@ export function Settings() {
       <div class="card backup">
         <h2>{t('settings.backup')}</h2>
         <p class="hint">{t('settings.backup.hint')}</p>
-        {restoreMsg && <div class={'alert ' + (restoreMsg.ok ? 'ok' : 'error')}>{restoreMsg.text}</div>}
+        {restoreMsg && (
+          <div role="alert" class={'alert ' + (restoreMsg.ok ? 'ok' : 'error')}>
+            {restoreMsg.text}
+          </div>
+        )}
         <div class="row">
           <button class="btn" onClick={download}>
             {t('settings.backup.download')}

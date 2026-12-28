@@ -286,6 +286,7 @@ export const en = {
   'share.hintNoSource': 'Local files cannot travel in a link; the recipient has to pick them.',
 
   // ---- SQL page ----
+  'sql.statement': 'SQL statement',
   'sql.run': 'Run',
   'sql.running': 'Running…',
   'sql.currentSearch': 'Current search',

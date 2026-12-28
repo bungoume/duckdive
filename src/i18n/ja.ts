@@ -284,6 +284,7 @@ export const ja: Messages = {
   'share.hintNoSource': 'ローカルファイルはリンクに含められません。受け取った人が自分で選択する必要があります。',
 
   // ---- SQL page ----
+  'sql.statement': 'SQL 文',
   'sql.run': '実行',
   'sql.running': '実行中…',
   'sql.currentSearch': '現在の検索条件',

@@ -20,7 +20,10 @@ export function Popover(props: {
       if (ref.current && !ref.current.contains(e.target as Node)) onClose();
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key !== 'Escape') return;
+      onClose();
+      // the button comes first; without this the focus is lost together with the popover
+      ref.current?.querySelector<HTMLElement>('button, [role="button"]')?.focus();
     };
     document.addEventListener('mousedown', onDoc);
     document.addEventListener('keydown', onKey);
@@ -31,7 +34,9 @@ export function Popover(props: {
   }, [open, onClose]);
   return (
     <div class="popover-anchor" ref={ref}>
-      {props.button}
+      {isValidElement(props.button) && props.button.type === 'button'
+        ? cloneElement(props.button, { 'aria-expanded': open })
+        : props.button}
       {props.open && (
         <div
           class={'popover' + (props.align === 'right' ? ' right' : '')}

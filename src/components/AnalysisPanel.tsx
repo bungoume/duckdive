@@ -69,7 +69,11 @@ export function AnalysisPanel<T>(
       {!collapsed && (
         <>
           {!compiled.from && <p class="hint">{t('analysis.allTime')}</p>}
-          {(compiled.error || error) && <div class="alert error">{compiled.error ?? error}</div>}
+          {(compiled.error || error) && (
+            <div role="alert" class="alert error">
+              {compiled.error ?? error}
+            </div>
+          )}
           {data === null && !compiled.error && !error && <div class="empty">{t('common.loading')}</div>}
           {data !== null && props.children(data, explore)}
         </>

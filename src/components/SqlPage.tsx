@@ -113,6 +113,7 @@ export function SqlPage(props: {
       <div class="topbar">
         <textarea
           class="input sql-text"
+          aria-label={t('sql.statement')}
           value={text}
           onInput={(e) => setText(e.currentTarget.value)}
           onKeyDown={(e) => {
@@ -167,11 +168,15 @@ export function SqlPage(props: {
       </div>
       {busy && <div class="loading-bar" />}
       <div class="sql-result">
-        {error && <div class="alert error">{error}</div>}
+        {error && (
+          <div role="alert" class="alert error">
+            {error}
+          </div>
+        )}
         {result && (
           <>
             <div class="row mb8">
-              <span class="hint">
+              <span class="hint" role="status">
                 {t('sql.rows', { n: result.rows.length.toLocaleString(), ms: Math.round(result.ms) })}
                 {result.truncated && ` · ${t('sql.truncated', { n: MAX_ROWS.toLocaleString() })}`}
               </span>

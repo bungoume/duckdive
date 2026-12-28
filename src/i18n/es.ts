@@ -285,6 +285,7 @@ export const es: Messages = {
   'share.hintNoSource': 'Los archivos locales no pueden viajar en un enlace; el destinatario debe elegirlos.',
 
   // ---- SQL page ----
+  'sql.statement': 'Sentencia SQL',
   'sql.run': 'Ejecutar',
   'sql.running': 'Ejecutando…',
   'sql.currentSearch': 'Búsqueda actual',

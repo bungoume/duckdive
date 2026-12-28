@@ -77,8 +77,16 @@ export function CachePanel() {
     <div class="card">
       <h2>{t('cache.title')}</h2>
       <p class="hint">{t('cache.intro')}</p>
-      {err && <div class="alert error">{err}</div>}
-      {opfsError && <div class="alert error">{t('cache.opfsDisabled', { error: opfsError })}</div>}
+      {err && (
+        <div role="alert" class="alert error">
+          {err}
+        </div>
+      )}
+      {opfsError && (
+        <div role="alert" class="alert error">
+          {t('cache.opfsDisabled', { error: opfsError })}
+        </div>
+      )}
       {readOnly && <div class="alert info cache-readonly">{t('cache.readOnly')}</div>}
       {config && (
         <>
