@@ -3,6 +3,7 @@
 
 import { DEFAULT_OIDC, type OidcConfig } from './auth';
 import { FORMAT_IDS, NAMING_IDS, type FormatId, type Naming } from './formats';
+import { saveLocal } from './localStore';
 
 export interface S3Config {
   region: string;
@@ -98,11 +99,7 @@ function encodeSource(config: SourceConfig): StoredSource {
 }
 
 export function saveSource(s: SourceConfig) {
-  try {
-    localStorage.setItem(LS_SOURCE, JSON.stringify(encodeSource(s)));
-  } catch {
-    /* ignore */
-  }
+  saveLocal(LS_SOURCE, JSON.stringify(encodeSource(s)));
 }
 
 export interface SourceHistoryEntry {
@@ -173,14 +170,7 @@ export function loadSourceHistory(): SourceHistoryEntry[] {
 }
 
 function storeSourceHistory(list: SourceHistoryEntry[]) {
-  try {
-    localStorage.setItem(
-      LS_SOURCES,
-      JSON.stringify(list.map((entry) => ({ ...entry, config: encodeSource(entry.config) }))),
-    );
-  } catch {
-    /* ignore */
-  }
+  saveLocal(LS_SOURCES, JSON.stringify(list.map((entry) => ({ ...entry, config: encodeSource(entry.config) }))));
 }
 
 /** Put `cfg` at the front of the history (replacing an entry with the same key); returns the new list. */

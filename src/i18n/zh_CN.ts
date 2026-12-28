@@ -31,6 +31,7 @@ export const zh_CN: Messages = {
   'app.error.timeout': '{what} 在 {seconds} 秒内没有响应',
   'app.crashed': '出现问题：{error}',
   'app.reload': '重新加载',
+  'app.saveFailed': '无法在此浏览器中保存更改（存储空间可能已满），重新加载后这些更改将丢失。',
   'app.creds.refreshFailed': '无法刷新临时 AWS 凭证:{error}。凭证过期后查询将失败;请在“数据源”页面重新登录。',
   'app.large.files': '{n} 个文件',
   'app.large.text':
@@ -86,6 +87,7 @@ export const zh_CN: Messages = {
 
   // ---- common ----
   'common.cancel': '取消',
+  'common.close': '关闭',
   'common.save': '保存',
   'common.delete': '删除',
   'common.remove': '移除',

@@ -312,6 +312,7 @@ src/state.ts, stateCodec.ts        view models/defaults; validation of restored 
 src/urlState.ts, savedViews.ts     URL serialization; saved chart persistence
 src/sources.ts                     source settings, wire format and history
 src/store.ts, errors.ts            store helper behind useSettings / useLang; error text
+src/localStore.ts                  writes to localStorage and notices when one fails
 src/trust.ts, debug.ts             custom-SQL trust list; test hooks (e2e builds only)
 test/                              vitest unit tests for the pure modules and the components
 scripts/                           DuckDB and extension bundling, icons, packaging, ALB to Parquet

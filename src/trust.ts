@@ -1,3 +1,4 @@
+import { saveLocal } from './localStore';
 import { sqlLabel, type Filter } from './sql';
 
 // Custom SQL filters travel inside shareable URLs, and a WHERE clause can read DuckDB settings
@@ -18,11 +19,7 @@ function load(): string[] {
 }
 
 function store(list: string[]) {
-  try {
-    localStorage.setItem(LS_TRUSTED, JSON.stringify(list));
-  } catch {
-    /* ignore */
-  }
+  saveLocal(LS_TRUSTED, JSON.stringify(list));
 }
 
 export function isTrustedSql(sql: string): boolean {

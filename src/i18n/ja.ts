@@ -31,6 +31,8 @@ export const ja: Messages = {
   'app.error.timeout': '{what} が {seconds} 秒以内に応答しませんでした',
   'app.crashed': '問題が発生しました: {error}',
   'app.reload': '再読み込み',
+  'app.saveFailed':
+    '変更をこのブラウザーに保存できませんでした(保存領域が一杯の可能性があります)。再読み込みすると失われます。',
   'app.creds.refreshFailed':
     '一時的な AWS 認証情報を更新できませんでした: {error}。期限が切れるとクエリが失敗します。Data source ページでもう一度サインインしてください。',
   'app.large.files': '{n} ファイル',
@@ -87,6 +89,7 @@ export const ja: Messages = {
 
   // ---- common ----
   'common.cancel': 'キャンセル',
+  'common.close': '閉じる',
   'common.save': '保存',
   'common.delete': '削除',
   'common.remove': '削除',

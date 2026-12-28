@@ -1,5 +1,6 @@
 import type { SavedVis, SavedSearch } from './state';
 import { isStr, isObj, restoreSearch, sanitizeDiscover, sanitizeVis } from './stateCodec';
+import { saveLocal } from './localStore';
 import { createStore } from './store';
 
 /** Versionless arrays are the original storage format. Read them without rewriting them. */
@@ -31,11 +32,7 @@ export function loadSavedVis(): SavedVis[] {
 }
 
 export function storeSavedVis(list: SavedVis[]) {
-  try {
-    localStorage.setItem(LS_VIS, JSON.stringify({ version: 1, items: list }));
-  } catch {
-    /* ignore */
-  }
+  saveLocal(LS_VIS, JSON.stringify({ version: 1, items: list }));
   savedVisRevision.set(savedVisRevision.get() + 1);
 }
 
@@ -60,9 +57,5 @@ export function loadSavedSearches(): SavedSearch[] {
 }
 
 export function storeSavedSearches(list: SavedSearch[]) {
-  try {
-    localStorage.setItem(LS_SEARCHES, JSON.stringify({ version: 1, items: list }));
-  } catch {
-    /* ignore */
-  }
+  saveLocal(LS_SEARCHES, JSON.stringify({ version: 1, items: list }));
 }

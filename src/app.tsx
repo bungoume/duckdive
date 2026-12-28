@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { t, tx, useLang } from './i18n';
 import { useSettings } from './settings';
+import { useStore } from './store';
 import { Dashboard } from './components/Dashboard';
 import { DataSource } from './components/DataSource';
 import { Discover } from './components/Discover';
@@ -11,6 +12,7 @@ import { Settings } from './components/Settings';
 import { fmtBytes } from './cache';
 import { resolveRange, timeContext } from './datemath';
 import { expose } from './debug';
+import { saveFailed } from './localStore';
 import { timeExprFor, type Field } from './fields';
 import { useAutoRefresh } from './hooks/useAutoRefresh';
 import { useConnect } from './hooks/useConnect';
@@ -26,6 +28,7 @@ export function App() {
   // Re-render the whole tree when the UI language changes (every t() call reads the current one).
   useLang();
   const settings = useSettings();
+  const unsaved = useStore(saveFailed);
   const [url, setUrl] = useState<UrlState>(() => readUrlState());
   // the data source a shared link carries: read before the first writeUrlState drops it from the hash
   const [linkSource] = useState(() => readLinkSource());
@@ -213,6 +216,14 @@ export function App() {
       {initError && (
         <div role="alert" class="alert error page">
           {t('app.failedToStart', { error: initError })}
+        </div>
+      )}
+      {unsaved && (
+        <div role="alert" class="alert warn banner save-failed">
+          <span class="text">{t('app.saveFailed')}</span>
+          <button class="btn small" onClick={() => saveFailed.set(false)}>
+            {t('common.close')}
+          </button>
         </div>
       )}
       {refreshError && page !== 'source' && (

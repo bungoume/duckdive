@@ -31,6 +31,8 @@ export const es: Messages = {
   'app.error.timeout': '{what} no respondió en {seconds} s',
   'app.crashed': 'Algo salió mal: {error}',
   'app.reload': 'Recargar',
+  'app.saveFailed':
+    'No se pudieron guardar los cambios en este navegador (es posible que su almacenamiento esté lleno); se perderán al recargar.',
   'app.creds.refreshFailed':
     'No se pudieron renovar las credenciales temporales de AWS: {error}. Las consultas fallarán cuando caduquen; vuelva a iniciar sesión en la página Origen de datos.',
   'app.large.files': '{n} archivos',
@@ -88,6 +90,7 @@ export const es: Messages = {
 
   // ---- common ----
   'common.cancel': 'Cancelar',
+  'common.close': 'Cerrar',
   'common.save': 'Guardar',
   'common.delete': 'Eliminar',
   'common.remove': 'Quitar',

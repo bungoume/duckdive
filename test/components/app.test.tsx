@@ -22,6 +22,7 @@ vi.mock('../../src/secrets', () => ({
 }));
 vi.mock('../../src/download', () => ({ estimatePendingDownload: async () => null }));
 import { App } from '../../src/app';
+import { updateSettings } from '../../src/settings';
 import { DEFAULT_SOURCE, loadSource, rememberSource, saveSource, type SourceConfig } from '../../src/sources';
 import { DEFAULT_DISCOVER, DEFAULT_SEARCH, DEFAULT_VIS, type UrlState } from '../../src/state';
 import { readUrlState, shareLink } from '../../src/urlState';
@@ -105,6 +106,18 @@ describe('start', () => {
     expect(attach).not.toHaveBeenCalled();
     expect(page()).toBe('Data source');
   });
+});
+
+it('says so when a change could not be saved, until that is closed', async () => {
+  await open();
+  expect(all('.save-failed')).toEqual([]);
+  vi.spyOn(localStorage, 'setItem').mockImplementationOnce(() => {
+    throw new DOMException('full', 'QuotaExceededError');
+  });
+  await after(() => updateSettings({ dayOfWeek: 0 }));
+  expect(text('.save-failed .text')).toContain('could not be saved');
+  await click(button('Close', '.save-failed'));
+  expect(all('.save-failed')).toEqual([]);
 });
 
 describe('a source in a link', () => {

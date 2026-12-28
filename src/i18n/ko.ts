@@ -31,6 +31,8 @@ export const ko: Messages = {
   'app.error.timeout': '{what}이(가) {seconds}초 내에 응답하지 않았습니다',
   'app.crashed': '문제가 발생했습니다: {error}',
   'app.reload': '다시 로드',
+  'app.saveFailed':
+    '변경 사항을 이 브라우저에 저장하지 못했습니다(저장 공간이 가득 찼을 수 있습니다). 다시 로드하면 사라집니다.',
   'app.creds.refreshFailed':
     '임시 AWS 자격 증명을 갱신하지 못했습니다: {error}. 만료되면 쿼리가 실패합니다. 데이터 소스 페이지에서 다시 로그인하세요.',
   'app.large.files': '{n}개 파일',
@@ -88,6 +90,7 @@ export const ko: Messages = {
 
   // ---- common ----
   'common.cancel': '취소',
+  'common.close': '닫기',
   'common.save': '저장',
   'common.delete': '삭제',
   'common.remove': '제거',

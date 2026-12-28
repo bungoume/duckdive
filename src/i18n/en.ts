@@ -33,6 +33,8 @@ export const en = {
   'app.error.timeout': '{what} did not answer within {seconds} s',
   'app.crashed': 'Something went wrong: {error}',
   'app.reload': 'Reload',
+  'app.saveFailed':
+    'Your changes could not be saved in this browser (its storage may be full), so they will be gone after a reload.',
   'app.creds.refreshFailed':
     'The temporary AWS credentials could not be refreshed: {error}. Queries will fail once they expire; sign in again on the Data source page.',
   'app.large.files': '{n} files',
@@ -90,6 +92,7 @@ export const en = {
 
   // ---- common ----
   'common.cancel': 'Cancel',
+  'common.close': 'Close',
   'common.save': 'Save',
   'common.delete': 'Delete',
   'common.remove': 'Remove',

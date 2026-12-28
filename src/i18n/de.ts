@@ -31,6 +31,8 @@ export const de: Messages = {
   'app.error.timeout': '{what} hat innerhalb von {seconds} s nicht geantwortet',
   'app.crashed': 'Etwas ist schiefgelaufen: {error}',
   'app.reload': 'Neu laden',
+  'app.saveFailed':
+    'Ihre Änderungen konnten in diesem Browser nicht gespeichert werden (der Speicher ist möglicherweise voll) und gehen beim Neuladen verloren.',
   'app.creds.refreshFailed':
     'Die temporären AWS-Anmeldedaten konnten nicht erneuert werden: {error}. Nach ihrem Ablauf schlagen Abfragen fehl; melden Sie sich auf der Seite Datenquelle erneut an.',
   'app.large.files': '{n} Dateien',
@@ -88,6 +90,7 @@ export const de: Messages = {
 
   // ---- common ----
   'common.cancel': 'Abbrechen',
+  'common.close': 'Schließen',
   'common.save': 'Speichern',
   'common.delete': 'Löschen',
   'common.remove': 'Entfernen',

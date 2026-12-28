@@ -31,6 +31,8 @@ export const fr: Messages = {
   'app.error.timeout': "{what} n'a pas répondu en {seconds} s",
   'app.crashed': 'Une erreur est survenue : {error}',
   'app.reload': 'Recharger',
+  'app.saveFailed':
+    'Vos modifications n’ont pas pu être enregistrées dans ce navigateur (son stockage est peut-être plein) ; elles seront perdues au rechargement.',
   'app.creds.refreshFailed':
     "Les identifiants AWS temporaires n'ont pas pu être renouvelés : {error}. Les requêtes échoueront à leur expiration ; reconnectez-vous depuis la page Source de données.",
   'app.large.files': '{n} fichiers',
@@ -88,6 +90,7 @@ export const fr: Messages = {
 
   // ---- common ----
   'common.cancel': 'Annuler',
+  'common.close': 'Fermer',
   'common.save': 'Enregistrer',
   'common.delete': 'Supprimer',
   'common.remove': 'Retirer',
