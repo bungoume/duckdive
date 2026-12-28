@@ -58,6 +58,17 @@
       "description": "Explicitly approved DuckDB updates may bypass the base 3-day cooldown. Keep the npm exception in sync with pnpm-workspace.yaml; other libraries and transitive dependencies retain the cooldown.",
       "matchPackageNames": ["@duckdb/duckdb-wasm", "duckdb/duckdb"],
       "minimumReleaseAge": "0 days"
+    },
+    {
+      "description": "duckdb-wasm publishes its builds under the npm tag `next`; `latest` is far behind. Without this Renovate compares the build numbers as text, takes dev57 for newer than dev136 and proposes a downgrade.",
+      "matchPackageNames": ["@duckdb/duckdb-wasm"],
+      "followTag": "next"
+    },
+    {
+      "description": "`node@26` in the workflows is meant to be the newest Node 26; only a new major is an update.",
+      "matchManagers": ["github-actions"],
+      "matchDepNames": ["node"],
+      "rangeStrategy": "replace"
     }
   ],
   "semanticCommits": "enabled",
