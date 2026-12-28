@@ -88,8 +88,13 @@ try {
     FIREFOX,
     ['--headless', '--no-remote', '--profile', join(work, 'profile'), '--remote-debugging-port', '0'],
     /WebDriver BiDi listening on (ws:\S+)/,
-    // Firefox also writes outside of the profile, and hangs where it may not
-    { HOME: join(work, 'home'), CFFIXED_USER_HOME: join(work, 'home') },
+    {
+      // Firefox also writes outside of the profile, and hangs where it may not
+      HOME: join(work, 'home'),
+      CFFIXED_USER_HOME: join(work, 'home'),
+      // newer versions count the pages of an extension as part of the browser itself
+      MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: '1',
+    },
   );
   programs.push(firefox.child);
   const [base, address] = await Promise.all([server.found, firefox.found]);
