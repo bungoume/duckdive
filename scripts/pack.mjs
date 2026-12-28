@@ -8,6 +8,14 @@ const root = new URL('..', import.meta.url).pathname;
 const pkg = JSON.parse(readFileSync(`${root}package.json`, 'utf8'));
 const targets = ['chrome', 'firefox', 'edge'];
 const storeHosts = ['https://*.amazonaws.com/*'];
+/** what scripts/prepare-duckdb.mjs puts into public/duckdb, sorted */
+const DUCKDB_FILES = [
+  'duckdb-base.wasm',
+  'duckdb-browser-base.worker.js',
+  'icu.duckdb_extension.wasm',
+  'json.duckdb_extension.wasm',
+  'parquet.duckdb_extension.wasm',
+];
 
 mkdirSync(`${root}release`, { recursive: true });
 
@@ -25,10 +33,13 @@ function verifyBuild(stage, manifest, target) {
   }
 
   // Store policy: all code comes with the package, DuckDB's extensions included.
-  const bundled = readdirSync(join(stage, 'duckdb', 'extensions'), { recursive: true });
-  for (const name of ['icu', 'json', 'parquet'])
-    if (!bundled.some((file) => file.endsWith(`${name}.duckdb_extension.wasm`)))
-      throw new Error(`${target} does not bundle DuckDB's ${name} extension`);
+  // Nothing else belongs there: an engine left over from an earlier version adds 8 MB to the zip.
+  const bundled = readdirSync(join(stage, 'duckdb'), { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => entry.name)
+    .sort();
+  if (bundled.join() !== DUCKDB_FILES.join())
+    throw new Error(`${target} bundles these DuckDB files: ${bundled.join(', ')}; expected ${DUCKDB_FILES.join(', ')}`);
 
   if (target === 'firefox') {
     if (!manifest.background?.scripts?.includes('background.js') || manifest.background.service_worker)

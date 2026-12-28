@@ -2,7 +2,7 @@
 // loads none from the network: the duckdb-wasm runtime (worker + wasm) from the npm package, and the
 // DuckDB extensions the app uses from DuckDB's repository, checked against a pinned sha256.
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const dist = new URL('../node_modules/@duckdb/duckdb-wasm/dist/', import.meta.url).pathname;
@@ -20,7 +20,11 @@ const EXTENSIONS = {
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 mkdirSync(out, { recursive: true });
-for (const f of ['duckdb-base.wasm', 'duckdb-browser-base.worker.js']) copyFileSync(join(dist, f), join(out, f));
+const runtime = ['duckdb-base.wasm', 'duckdb-browser-base.worker.js'];
+// An earlier version may have used other file names; whatever stays here would be packaged as well.
+for (const f of readdirSync(out))
+  if (![...runtime, 'extensions'].includes(f)) rmSync(join(out, f), { recursive: true });
+for (const f of runtime) copyFileSync(join(dist, f), join(out, f));
 
 // The layout of DuckDB's own repository, which is what custom_extension_repository expects (src/duck.ts).
 // The platform is still called wasm_eh, although the runtime files are now named "base".
