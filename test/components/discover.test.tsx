@@ -113,6 +113,14 @@ describe('Discover', () => {
     expect(on.search.mock.lastCall![0]).toMatchObject({ filters: [{ field: 'level', op: 'is', value: 'error' }] });
   });
 
+  it('warns about formulas for the CSV export only', async () => {
+    await show(page());
+    await click(button('Export'));
+    expect(text('.export-menu .hint.csv')).toContain('formula');
+    await select(get('.export-menu select'), 'parquet');
+    expect(all('.export-menu .hint.csv')).toEqual([]);
+  });
+
   it('splits the histogram by a field, and counts the hits from that', async () => {
     await show(page());
     await select(get('.chart-head select'), 'level');

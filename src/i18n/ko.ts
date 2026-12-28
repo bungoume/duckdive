@@ -274,6 +274,8 @@ export const ko: Messages = {
   'exp.rows': '행 수(최대)',
   'exp.hint.columns': '시간 열과 선택한 열을 테이블과 같은 순서로 내보냅니다.',
   'exp.hint.all': '소스의 모든 열을 테이블과 같은 순서로 내보냅니다. 열을 추가하면 그 열만 내보냅니다.',
+  'exp.hint.csv':
+    '= + - @ 로 시작하는 로그 값은 스프레드시트에서 CSV를 열 때 수식으로 실행될 수 있습니다. 해당 열은 텍스트로 가져오세요.',
   'exp.download': '다운로드',
   'exp.running': '내보내는 중…',
 

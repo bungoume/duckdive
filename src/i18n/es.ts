@@ -275,6 +275,8 @@ export const es: Messages = {
   'exp.rows': 'Filas (como máximo)',
   'exp.hint.columns': 'La columna de tiempo y las columnas seleccionadas, ordenadas como la tabla.',
   'exp.hint.all': 'Todas las columnas del origen, ordenadas como la tabla. Añada columnas para exportar solo esas.',
+  'exp.hint.csv':
+    'Un valor del registro que empieza por = + - o @ puede ejecutarse como fórmula al abrir el CSV en una hoja de cálculo. Importe esas columnas como texto.',
   'exp.download': 'Descargar',
   'exp.running': 'Exportando…',
 

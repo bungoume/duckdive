@@ -276,6 +276,8 @@ export const en = {
   'exp.rows': 'Rows (at most)',
   'exp.hint.columns': 'The time column and the selected columns, sorted like the table.',
   'exp.hint.all': 'Every column of the source, sorted like the table. Add columns to export only those.',
+  'exp.hint.csv':
+    'A log value that starts with = + - or @ can run as a formula when a spreadsheet opens the CSV. Import such columns as text.',
   'exp.download': 'Download',
   'exp.running': 'Exporting…',
 

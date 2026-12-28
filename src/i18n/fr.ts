@@ -280,6 +280,8 @@ export const fr: Messages = {
   'exp.hint.columns': 'La colonne de temps et les colonnes sélectionnées, triées comme le tableau.',
   'exp.hint.all':
     'Toutes les colonnes de la source, triées comme le tableau. Ajoutez des colonnes pour n’exporter que celles-ci.',
+  'exp.hint.csv':
+    'Une valeur de journal qui commence par = + - ou @ peut s’exécuter comme une formule à l’ouverture du CSV dans un tableur. Importez ces colonnes en tant que texte.',
   'exp.download': 'Télécharger',
   'exp.running': 'Export en cours…',
 

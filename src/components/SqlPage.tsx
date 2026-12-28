@@ -182,7 +182,13 @@ export function SqlPage(props: {
               </span>
               <span class="grow" />
               {EXPORT_FORMATS.map((f) => (
-                <button key={f} class="btn small" disabled={busy || props.paused} onClick={() => void download(f)}>
+                <button
+                  key={f}
+                  class="btn small"
+                  title={f === 'csv' ? t('exp.hint.csv') : undefined}
+                  disabled={busy || props.paused}
+                  onClick={() => void download(f)}
+                >
                   {t(`exp.format.${f}`)}
                 </button>
               ))}

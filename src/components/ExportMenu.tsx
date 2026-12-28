@@ -80,6 +80,7 @@ export function ExportMenu(props: {
           />
         </FormField>
         <p class="hint">{props.columns.length ? t('exp.hint.columns') : t('exp.hint.all')}</p>
+        {format === 'csv' && <p class="hint csv">{t('exp.hint.csv')}</p>}
         {error && (
           <div role="alert" class="alert error">
             {error}

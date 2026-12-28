@@ -268,6 +268,7 @@ export const zh_CN: Messages = {
   'exp.rows': '行数（上限）',
   'exp.hint.columns': '导出时间列和已选列，顺序与表格相同。',
   'exp.hint.all': '导出数据源的全部列，顺序与表格相同。添加列后只导出这些列。',
+  'exp.hint.csv': '以 = + - 或 @ 开头的日志值，在电子表格软件中打开 CSV 时可能会作为公式执行。请将此类列按文本导入。',
   'exp.download': '下载',
   'exp.running': '正在导出…',
 

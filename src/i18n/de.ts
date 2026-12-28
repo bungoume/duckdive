@@ -275,6 +275,8 @@ export const de: Messages = {
   'exp.hint.columns': 'Die Zeitspalte und die ausgewählten Spalten, sortiert wie die Tabelle.',
   'exp.hint.all':
     'Alle Spalten der Quelle, sortiert wie die Tabelle. Fügen Sie Spalten hinzu, um nur diese zu exportieren.',
+  'exp.hint.csv':
+    'Ein Protokollwert, der mit = + - oder @ beginnt, kann beim Öffnen der CSV-Datei in einer Tabellenkalkulation als Formel ausgeführt werden. Importieren Sie solche Spalten als Text.',
   'exp.download': 'Herunterladen',
   'exp.running': 'Wird exportiert…',
 
