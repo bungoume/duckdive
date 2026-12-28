@@ -62,7 +62,42 @@ async function check(theme) {
   }
 }
 
-await Promise.all(['light', 'dark'].map(check));
+/** WCAG 1.4.10, which axe does not check: at 320px (1280px zoomed to 400 %) nothing makes the page scroll sideways. */
+async function checkReflow() {
+  const { context, page, appUrl } = await launchExtension();
+  const measure = async (name) => {
+    const width = await page.evaluate(() => document.documentElement.scrollWidth);
+    console.log(`${width > 320 ? 'FAIL' : 'ok  '} 320px wide: ${name}`);
+    if (width > 320) violations.add(`reflow: ${name} is ${width}px wide in a window of 320px`);
+  };
+  try {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto(appUrl);
+    await waitReady(page);
+    await settled(page);
+    for (const [name, selector] of [
+      ['time picker', '.timepicker .btn'],
+      ['add filter', '.filterbar .add'],
+      ['query help', '.querybar .lang'],
+      ['export', 'button.sql-toggle:has-text("Export")'],
+    ]) {
+      await page.locator(selector).first().click();
+      await page.locator('.popover').waitFor();
+      await measure(name);
+      await page.waitForTimeout(100); // Preact registers the Escape listener after the next frame
+      await page.keyboard.press('Escape');
+    }
+    for (const name of ['Discover', 'Visualize', 'Dashboard', 'SQL', 'Data source', 'Settings']) {
+      await page.locator('.header nav').getByRole('button', { name, exact: true }).click();
+      await settled(page);
+      await measure(name);
+    }
+  } finally {
+    await context.close();
+  }
+}
+
+await Promise.all([...['light', 'dark'].map(check), checkReflow()]);
 if (violations.size) {
   console.log(`\n${[...violations].join('\n')}`);
   process.exit(1);
