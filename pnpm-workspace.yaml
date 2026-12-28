@@ -24,3 +24,8 @@ trustPolicyIgnoreAfter: 525600
 
 # Fail closed when a registry omits publish dates instead of skipping the cooldown check.
 minimumReleaseAgeIgnoreMissingTime: false
+
+# @preact/preset-vite pulls in a prerender plugin this app does not enable; its node-html-parser 6
+# depends on css-what and domutils versions with known advisories. Drop this when the plugin updates.
+overrides:
+  node-html-parser: 9.0.23
