@@ -63,7 +63,8 @@ export function buildDocsQuery(
   timeDir: SortDir = 'desc',
 ): QueryPlan<{ docs: Doc[]; sql: string }> {
   const sel: string[] = [];
-  sel.push(timeExpr ? `epoch_ms(${timeExpr})::DOUBLE AS "__ts"` : `NULL AS "__ts"`);
+  // epoch_ms rounds .1649996 up to .165; the context view looks for the row from this millisecond on
+  sel.push(timeExpr ? `epoch_ms(date_trunc('milliseconds', ${timeExpr}))::DOUBLE AS "__ts"` : `NULL AS "__ts"`);
   sel.push(`to_json(t)::VARCHAR AS "__src"`);
   const colFields = columns.map((c) => findField(fields, c)).filter((f): f is Field => !!f);
   colFields.forEach((f, i) => sel.push(`(${f.expr})::VARCHAR AS "__c${i}"`));

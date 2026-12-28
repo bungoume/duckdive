@@ -13,7 +13,7 @@ for (const [tenant, n] of [
 ]) {
   const dir = join(fixtures, 'logs', tenant);
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'data.csv'), `ts,value\n2026-09-22T12:00:00Z,${n}\n`);
+  writeFileSync(join(dir, 'data.csv'), `ts,value\n2026-09-22T12:00:00.164999Z,${n}\n`);
 }
 const server = spawn(process.execPath, [new URL('./range-server.mjs', import.meta.url).pathname, fixtures, '0'], {
   stdio: ['ignore', 'pipe', 'inherit'],
@@ -94,6 +94,13 @@ try {
   assert.deepEqual(actual.saved.tokenValues, { tenant: ['beta'] });
   assert.equal(actual.saved.name, 'beta');
   console.log('ok   known shared source keeps the shared selection');
+
+  // The time ends in .164999: rounded to .165 instead of cut to .164, the row would not find itself.
+  await page.click('table.docs tbody tr:first-child td.expand button');
+  await page.click('.doc-detail .tabs button:has-text("Context")');
+  await page.waitForSelector('.context-view table');
+  assert.equal(await page.locator('.context-view tr.same').count(), 1);
+  console.log('ok   the context view contains the record it was opened for');
 
   // SQL can read the bucket of the source, but cannot carry anything to another address, not even
   // on the same host. localhost is granted to this build, so only the worker stands in the way.
