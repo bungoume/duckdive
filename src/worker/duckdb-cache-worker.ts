@@ -16,6 +16,7 @@ import {
   cacheKey,
   etagFrom,
   hexHead,
+  isAllowedUrl,
   looksGzip,
   parseRange,
   rawHeaders,
@@ -268,7 +269,15 @@ function handleRangeGet(
   };
 }
 
+/**
+ * What DuckDB may read over the network. SQL can put anything into a URL, the S3 credentials
+ * included, and a request goes out even to a host the browser extension has no permission for
+ * (only its answer is withheld), so everything outside the connected source is refused here.
+ */
+let allowedPrefixes: string[] = [];
+
 const CachingXHR = createCachingXHR(NativeXHR, self.location.origin, {
+  allowed: (url) => isAllowedUrl(url, self.location.origin, allowedPrefixes),
   available: () => config.enabled && !storage.opfsError,
   log,
   onFallback: () => {
@@ -405,6 +414,10 @@ async function handleControl(data: unknown, reply: (payload: CacheReply) => void
         reply({ ok: true, seeded: n });
         break;
       }
+      case 'allow':
+        allowedPrefixes = command.prefixes;
+        reply({ ok: true, allowed: allowedPrefixes.length });
+        break;
       default:
         reply({ ok: false, error: `unknown message ${type}` });
     }

@@ -52,6 +52,8 @@ function send<K extends keyof CacheRequests>(
 export const cachePing = () => send('ping', {}, 15000);
 /** Seed metadata from listings to avoid a HEAD request for every file. */
 export const cacheSeed = (files: SeedFile[]) => send('seed', { files }, 60000);
+/** Limit DuckDB's network access to these URL prefixes (none: no remote reads at all). */
+export const cacheAllow = (prefixes: string[]) => send('allow', { prefixes }, 60000);
 export const cacheCached = (urls: string[]) => send('cached', { urls }, 30000);
 export const cacheStats = () => send('stats', {});
 export const cacheFiles = (opts: { limit?: number; all?: boolean } = {}) => send('files', opts, 30000);
@@ -92,4 +94,5 @@ expose({
   cachePing,
   cacheCompact,
   cacheSeed,
+  cacheAllow,
 });

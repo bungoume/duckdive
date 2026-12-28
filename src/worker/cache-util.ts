@@ -38,11 +38,32 @@ export function cacheKey(url: string): string {
   return u.toString();
 }
 
+export function originOf(url: string): string {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return '(invalid URL)';
+  }
+}
+
 /** An http(s) URL on another origin: data DuckDB reads remotely, as opposed to the app's own files. */
 export function isDataUrl(url: string, ownOrigin: string): boolean {
   try {
     const u = new URL(url);
     return /^https?:$/.test(u.protocol) && u.origin !== ownOrigin;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether DuckDB may request `url`: the app's own files, or something under a prefix of the
+ * connected source. The URL is compared after parsing, so `..` cannot climb out of a prefix.
+ */
+export function isAllowedUrl(url: string, ownOrigin: string, prefixes: string[]): boolean {
+  try {
+    const { href } = new URL(url);
+    return [`${ownOrigin}/`, ...prefixes].some((prefix) => href.startsWith(prefix));
   } catch {
     return false;
   }

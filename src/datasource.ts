@@ -1,6 +1,6 @@
 import type { AwsCredentials } from './auth';
 import { t } from './i18n';
-import { cacheSeed } from './cache';
+import { cacheAllow, cacheSeed } from './cache';
 import { type SeedFile } from './cacheProtocol';
 import { DataProtocol, exec, execAll, getDB, query } from './duck';
 import { describeError } from './errors';
@@ -144,6 +144,26 @@ export async function applyS3(cfg: SourceConfig, creds: AwsCredentials | null = 
     (i, e) => new Error(t('src.applyFailed', { key: stmts[i][0], error: describeError(e) }), { cause: e }),
     shouldRun,
   );
+}
+
+/**
+ * URL prefixes that cover `files`: the bucket of an s3:// file, the directory of an https:// one.
+ * Not the whole host, because anybody can have a bucket on a path-style S3 endpoint.
+ */
+export function networkPrefixes(files: string[], s3: SourceConfig['s3']): string[] {
+  const out = new Set<string>();
+  for (const file of files) {
+    const bucket = /^s3:\/\/([^/]+)/.exec(file)?.[1];
+    out.add(bucket ? new URL(`${s3Target(bucket, s3).baseUrl}/`).href : new URL('.', file).href);
+  }
+  return [...out];
+}
+
+/** Let DuckDB reach the files of this source and nothing else, with credentials only where S3 needs them. */
+async function limitAccess(cfg: SourceConfig, creds: AwsCredentials | null, files: string[]): Promise<void> {
+  await cacheAllow(networkPrefixes(files, cfg.s3));
+  if (files.some((file) => file.startsWith('s3://'))) await applyS3(cfg, creds);
+  else await applyS3({ ...cfg, authMode: 'none' });
 }
 
 export interface TimeWindow {
@@ -445,7 +465,7 @@ async function attachRemote(
   }
   const notes: string[] = [];
   progress(t('src.creatingView', { n: files.length }), 'db');
-  if (lines.some((u) => u.startsWith('s3://'))) await applyS3(cfg, creds);
+  await limitAccess(cfg, creds, files);
   await createView(cfg, resolveFormat(cfg.format, files), files, captures.length ? captureSelect(cfg) : null);
   const expanded =
     resolved.patterns > 1 ||
@@ -517,6 +537,7 @@ export async function attachSource(
     throwIfAborted(opts.signal);
     opts.onProgress?.(m, phase);
   };
+  if (cfg.kind !== 'url') await limitAccess(cfg, null, []);
   const view =
     cfg.kind === 'demo'
       ? await attachDemo(progress)

@@ -5,6 +5,7 @@ import {
   checksum,
   etagFrom,
   hexHead,
+  isAllowedUrl,
   isDataUrl,
   looksGzip,
   parseHeaders,
@@ -50,6 +51,21 @@ describe('URL classification', () => {
     expect(isDataUrl('http://localhost:5299/x', 'http://localhost:5299')).toBe(false);
     expect(isDataUrl('data:text/plain,x', 'chrome-extension://abc')).toBe(false);
     expect(isDataUrl('not a url', 'chrome-extension://abc')).toBe(false);
+  });
+
+  it('lets DuckDB read the connected source and the files of the app only', () => {
+    const own = 'chrome-extension://abc';
+    const allowed = (url: string) => isAllowedUrl(url, own, ['https://s3.amazonaws.com/logs/', 'https://cdn.test/a/']);
+    expect(allowed(`${own}/duckdb/extensions/v1/x.wasm`)).toBe(true);
+    expect(allowed('https://s3.amazonaws.com/logs/2026/x.gz')).toBe(true);
+    expect(allowed('https://CDN.test:443/a/x.parquet?sig=1')).toBe(true);
+    expect(allowed('https://s3.amazonaws.com/other/x?d=secret')).toBe(false);
+    expect(allowed('https://s3.amazonaws.com/logs/../other/x')).toBe(false);
+    expect(allowed('https://s3.amazonaws.com/logs/%2e%2e/other/x')).toBe(false);
+    expect(allowed('https://s3.amazonaws.com.evil.test/logs/x')).toBe(false);
+    expect(allowed('https://user@s3.amazonaws.com/logs/x')).toBe(false);
+    expect(allowed('nope')).toBe(false);
+    expect(isAllowedUrl('https://cdn.test/a/x', own, [])).toBe(false);
   });
 
   it('recognises gzip objects by path', () => {

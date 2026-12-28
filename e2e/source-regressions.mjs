@@ -94,6 +94,26 @@ try {
   assert.deepEqual(actual.saved.tokenValues, { tenant: ['beta'] });
   assert.equal(actual.saved.name, 'beta');
   console.log('ok   known shared source keeps the shared selection');
+
+  // SQL can read the bucket of the source, but cannot carry anything to another address, not even
+  // on the same host. localhost is granted to this build, so only the worker stands in the way.
+  const run = (sql) =>
+    page.evaluate(
+      (s) =>
+        window.__ddv.query(s).then(
+          (r) => r.rows,
+          (e) => String(e),
+        ),
+      sql,
+    );
+  const base = `http://localhost:${port}`;
+  assert.deepEqual(await run(`SELECT value FROM read_csv('${base}/logs/acme/data.csv')`), [{ value: 1 }]);
+  for (const url of [`${base}/other/x.csv?d=secret`, 'https://example.com/?d=secret'])
+    assert.match(await run(`SELECT * FROM read_csv('${url}')`), /Blocked: .* is not part of the connected source/);
+  const requested = await page.evaluate(() => window.__ddv.cacheStats().then((r) => JSON.stringify(r.stats.log)));
+  assert.ok(!requested.includes('secret'), 'a blocked URL is logged without its query');
+  assert.deepEqual(app.remoteRequests, []);
+  console.log('ok   SQL reaches nothing but the connected source');
 } finally {
   await context?.close();
   server.kill();

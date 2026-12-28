@@ -518,6 +518,8 @@ const connectPattern = async (urls, marker) => {
 // including decimals, timestamps and lists, instead of requiring matching version numbers.
 await section('duckdb-versions', async () => {
   await openSource();
+  // not a file of the connected source, which is all DuckDB may read (src/datasource.ts)
+  await page.evaluate((prefix) => window.__ddv.cacheAllow([prefix]), `http://localhost:${dataPort}/`);
   const engine = String((await q('SELECT version() AS v'))[0]?.v ?? '');
   const cli = execSync('duckdb --version', { encoding: 'utf8' }).trim().split(/\s+/)[0];
   const rows = await q(
