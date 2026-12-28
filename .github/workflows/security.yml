@@ -62,7 +62,7 @@ jobs:
       # Fails the pull request when it introduces a dependency with a known vulnerability or a
       # licence outside this list, which covers what the lock file holds today. GitHub reports
       # robust-predicates (Unlicense) with a non-SPDX public-domain tag that no list can match.
-      - uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           allow-licenses: >-
             0BSD, Apache-2.0, BlueOak-1.0.0, BSD-2-Clause, BSD-2-Clause-Views, BSD-3-Clause,
@@ -85,7 +85,7 @@ jobs:
       - name: Fetch the semgrep rules
         env:
           # renovate: datasource=git-refs depName=https://github.com/semgrep/semgrep-rules branch=release
-          SEMGREP_RULES_COMMIT: '5f7cf67b58fc9214d48c12e7b0e6eab685caa033'
+          SEMGREP_RULES_COMMIT: '8e3789bcfc99d0a602e2a3537819476adeeca843'
         run: |
           git init -q "$RUNNER_TEMP/rules"
           git -C "$RUNNER_TEMP/rules" fetch -q --depth 1 https://github.com/semgrep/semgrep-rules.git "$SEMGREP_RULES_COMMIT"
@@ -100,7 +100,7 @@ jobs:
       - name: Semgrep scan
         env:
           # renovate: datasource=docker depName=semgrep/semgrep
-          SEMGREP_IMAGE: 'semgrep/semgrep:1.182.0@sha256:4a34048c04fef049f71665047f074cffb00cc3d89482f965a5cd151d589237af'
+          SEMGREP_IMAGE: 'semgrep/semgrep:1.190.0@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402'
         run: |
           cd "$RUNNER_TEMP/rules"
           configs=()
@@ -125,7 +125,7 @@ jobs:
       actions: read
       contents: read
       security-events: write
-    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@b1d267aea5211fa648d9d442fa64b90dbdcbdd36 # v2.7.0
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@b063649de1d90608953d3544d68935524358a428 # v2.8.1
     with:
       fail-on-vuln: true
 
@@ -136,4 +136,4 @@ jobs:
       actions: read
       contents: read
       security-events: write
-    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@b1d267aea5211fa648d9d442fa64b90dbdcbdd36 # v2.7.0
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@b063649de1d90608953d3544d68935524358a428 # v2.8.1
