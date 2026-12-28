@@ -141,3 +141,11 @@ jobs:
         with:
           name: store-zips
           path: release/*.zip
+      # The checks addons.mozilla.org runs on an upload; errors fail the step, warnings do not.
+      # Not a devDependency: its HTML parser has known advisories without a fix in range, and they
+      # would hide real ones in the audit of the lock file. The cooldown holds for dlx as well.
+      - name: Lint the Firefox package
+        env:
+          # renovate: datasource=npm depName=addons-linter
+          ADDONS_LINTER_VERSION: '10.18.0'
+        run: pnpm dlx "addons-linter@${ADDONS_LINTER_VERSION}" --boring release/duckdive-firefox-*.zip

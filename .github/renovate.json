@@ -77,6 +77,14 @@
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+SEMGREP_IMAGE: '[^:]+:(?<currentValue>[\\d.]+)@(?<currentDigest>sha256:[0-9a-f]+)'"
       ],
       "versioningTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "npm tools a workflow runs with `pnpm dlx`, pinned by version alone (addons-linter).",
+      "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>npm) depName=(?<depName>\\S+)\\s+[A-Z_]+_VERSION: '(?<currentValue>[^']+)'"
+      ]
     }
   ]
 }
