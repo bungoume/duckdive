@@ -28,6 +28,7 @@
     "dev:firefox": "pnpm run prepare:assets && VITE_DDV_DEBUG=1 DDV_BROWSER=firefox vite build --watch",
     "dev:edge": "pnpm run prepare:assets && VITE_DDV_DEBUG=1 DDV_BROWSER=edge vite build --watch",
     "build:e2e": "VITE_DDV_DEBUG=1 DDV_EXTRA_HOSTS=\"http://localhost/*\" pnpm run build:chrome",
+    "build:e2e:firefox": "VITE_DDV_DEBUG=1 pnpm run build:firefox",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0 && prettier --check .",
     "format": "prettier --write .",

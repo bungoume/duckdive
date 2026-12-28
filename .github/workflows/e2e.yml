@@ -66,6 +66,26 @@ jobs:
           path: release/e2e/*.png
           retention-days: 7
 
+  # What differs between the browsers, in the Firefox of the runner image.
+  firefox:
+    name: firefox e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: pnpm/setup@a0881977cd8ea73b1ed212236c99ca10dcc80cf4 # v3.1.1
+        with:
+          runtime: node@26
+          cache: true
+          require-lockfile: true
+      - run: pnpm run build:e2e:firefox
+      - run: node e2e/firefox.mjs
+
   cache:
     name: cache e2e (needs the duckdb CLI)
     runs-on: ubuntu-latest
