@@ -1,0 +1,111 @@
+name: E2E
+
+# The browser suites, called by ci.yml for every push and pull request and by release.yml before a
+# release is published. No concurrency group: github.workflow is the caller's name in here, so one
+# would collide with the group of the caller.
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: The tag or commit to test; the commit of the calling run when empty.
+        type: string
+        default: ''
+
+permissions: {}
+
+jobs:
+  suites:
+    name: ${{ matrix.name }} e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    # smoke.mjs alone takes over a minute; the others are grouped to stay below it.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: smoke
+            suites: smoke
+          - name: pages
+            suites: accessibility log-diff comparison source-regressions
+          - name: alb-cloudfront
+            suites: alb-analysis cloudfront-analysis
+          - name: vpc-cloudtrail
+            suites: vpc-flow-analysis cloudtrail-analysis
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: pnpm/setup@a0881977cd8ea73b1ed212236c99ca10dcc80cf4 # v3.1.1
+        with:
+          runtime: node@26
+          cache: true
+          require-lockfile: true
+      - run: pnpm run build:e2e
+      # --with-deps only adds font packages on the runner image, no libraries, and the suites
+      # pin the UI to English and keep screenshots for failures only. Add it back before
+      # asserting on CJK text in the browser.
+      - run: pnpm exec playwright install chromium
+      # one after another: the suites with fixtures share a port
+      - name: Run the suites
+        env:
+          SUITES: ${{ matrix.suites }}
+        run: |
+          for suite in $SUITES; do
+            echo "::group::$suite"
+            node "e2e/$suite.mjs"
+            echo "::endgroup::"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: ${{ matrix.name }}-screenshots
+          path: release/e2e/*.png
+          retention-days: 7
+
+  cache:
+    name: cache e2e (needs the duckdb CLI)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: pnpm/setup@a0881977cd8ea73b1ed212236c99ca10dcc80cf4 # v3.1.1
+        with:
+          runtime: node@26
+          cache: true
+          require-lockfile: true
+      - run: pnpm run build:e2e
+      - run: pnpm exec playwright install chromium
+      # A pinned release asset verified against its sha256, instead of `curl | sh` of the
+      # unversioned installer. Renovate refreshes the tag and the digest together
+      # (customManagers in .github/renovate.json). This CLI writes the fixtures that duckdb-wasm reads
+      # back; the `duckdb-versions` section of e2e/cache.mjs checks Parquet interoperability.
+      - name: Install the duckdb CLI
+        env:
+          # renovate: datasource=github-release-attachments depName=duckdb/duckdb
+          DUCKDB_VERSION: 'v2.0.0'
+          DUCKDB_CLI_SHA256: 'c6507206baf7793c6013dbd82368469a45f20dc0e17a6f92f204602f652ed2bc'
+        run: |
+          curl -fsSL --retry 3 -o duckdb-cli-linux-amd64.tar.gz \
+            "https://github.com/duckdb/duckdb/releases/download/${DUCKDB_VERSION}/duckdb-cli-linux-amd64.tar.gz"
+          echo "${DUCKDB_CLI_SHA256}  duckdb-cli-linux-amd64.tar.gz" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin"
+          tar -xzf duckdb-cli-linux-amd64.tar.gz -C "$HOME/.local/bin" duckdb
+          rm duckdb-cli-linux-amd64.tar.gz
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: duckdb --version
+      - run: node e2e/cache.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: cache-screenshots
+          path: release/e2e/*.png
+          retention-days: 7

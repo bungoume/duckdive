@@ -3,9 +3,9 @@ name: Release
 # Every push to main updates the release pull request: release-please keeps the version in
 # package.json, the new CHANGELOG.md section and the release notes inside it, built from the
 # Conventional Commit subjects since the last tag. Merging that pull request tags the version
-# and creates the GitHub Release as a draft. The other jobs build the browser packages, attest where
-# they were built, attach them and only then publish, so a published release is complete and never
-# changes. If one of them fails, re-run it: the draft is still there. Tags are never moved or
+# and creates the GitHub Release as a draft. The other jobs build the browser packages, run the e2e
+# suites on the tag, attest where the packages were built, attach them and only then publish, so a
+# published release is tested, complete and never changes. If one of them fails, re-run it: the draft is still there. Tags are never moved or
 # rewritten; a broken release is fixed by the next version.
 
 on:
@@ -73,9 +73,19 @@ jobs:
           path: release/*.zip
           if-no-files-found: error
 
+  e2e:
+    name: e2e
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    permissions:
+      contents: read
+    uses: $/.github/workflows/e2e.yml
+    with:
+      ref: ${{ needs.release-please.outputs.tag_name }}
+
   publish:
     name: attest the packages and publish the release
-    needs: [release-please, build]
+    needs: [release-please, build, e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
