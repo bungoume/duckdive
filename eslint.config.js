@@ -10,7 +10,7 @@ export default defineConfig(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ['src/**/*.{ts,tsx}', 'test/**/*.ts', 'build/**/*.ts', 'vitest.config.ts', 'vite.config.ts'],
+    files: ['src/**/*.{ts,tsx}', 'test/**/*.{ts,tsx}', 'build/**/*.ts', 'vitest.config.ts', 'vite.config.ts'],
     languageOptions: { globals: { ...globals.browser, chrome: 'readonly' }, parserOptions: { projectService: true } },
     plugins: { 'react-hooks': reactHooks },
     rules: {
