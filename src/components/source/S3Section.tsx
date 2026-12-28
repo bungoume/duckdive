@@ -12,7 +12,7 @@ import { describeError } from '../../errors';
 import { t, tx } from '../../i18n';
 import { isExtension } from '../../permissions';
 import type { AuthMode, SourceConfig } from '../../sources';
-import { FormField } from '../ui';
+import { FormField, NumberInput } from '../ui';
 
 /** S3 connection settings: region, endpoint, URL style and how credentials are obtained. */
 export function S3Section(props: {
@@ -139,11 +139,12 @@ export function S3Section(props: {
               })}
             </FormField>
             <FormField label={t('ds.oidc.duration')}>
-              <input
-                class="input"
-                type="number"
+              {/* the limits of AWS STS */}
+              <NumberInput
+                min={900}
+                max={43200}
                 value={cfg.oidc.durationSeconds}
-                onInput={(e) => props.onOidc({ durationSeconds: Number(e.currentTarget.value) || 3600 })}
+                onChange={(durationSeconds) => props.onOidc({ durationSeconds })}
               />
             </FormField>
             <FormField label={t('ds.oidc.stsEndpoint')}>

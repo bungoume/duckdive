@@ -7,7 +7,7 @@ import { Visualize } from '../../src/components/Visualize';
 import { timeContext } from '../../src/datemath';
 import { loadSavedVis } from '../../src/savedViews';
 import { DEFAULT_SEARCH, DEFAULT_VIS, type VisState } from '../../src/state';
-import { FIELDS, all, button, click, drop, get, select, show, text, type } from '../dom';
+import { FIELDS, all, button, click, drop, fire, get, select, show, text, type } from '../dom';
 
 const search = { ...DEFAULT_SEARCH, range: { from: '2026-01-01T00:00:00Z', to: '2026-01-01T01:00:00Z' } };
 const evaluation = timeContext();
@@ -113,8 +113,26 @@ describe('Visualize', () => {
     const size = get('.config input[max="50"]');
     await type(size, '9999');
     expect(changed().breakdown.size).toBe(50);
+    // emptied to type another number: neither the default nor a limit gets in the way
     await type(size, '');
-    expect(changed().breakdown.size).toBe(5);
+    expect(changed().breakdown.size).toBe(50);
+    expect((size as HTMLInputElement).value).toBe('');
+    await type(size, '7');
+    expect(changed().breakdown.size).toBe(7);
+    await fire(size, new FocusEvent('blur'));
+    expect((size as HTMLInputElement).value).toBe('5'); // what the page was rendered with
+  });
+
+  it('takes a bucket size below 1 digit by digit', async () => {
+    await show(page({ x: { ...DEFAULT_VIS.x, kind: 'histogram', field: 'ms', interval: 'auto' } }));
+    const size = get<HTMLInputElement>('.config input[step="any"]');
+    for (const typed of ['0', '0.0', '0.05']) {
+      await type(size, typed);
+      expect(size.value).toBe(typed);
+    }
+    expect(changed().x.interval).toBe('0.05');
+    await type(size, '');
+    expect(changed().x.interval).toBe('auto');
   });
 
   it('saves under a title, and replaces the one of the same title', async () => {

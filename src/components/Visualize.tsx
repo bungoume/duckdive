@@ -27,7 +27,7 @@ import { QueryBar } from './QueryBar';
 import { withCacheHint } from '../diagnose';
 import { useVisQuery } from '../hooks/useVisQuery';
 import { downloadBlob } from '../export';
-import { FormField } from './ui';
+import { FormField, NumberInput } from './ui';
 import { breakdownLabel, searchAfterPick, xAxisLabel } from './visutil';
 
 const CHARTS: { id: ChartType; icon: string }[] = [
@@ -402,15 +402,11 @@ export function Visualize(props: {
                     </FormField>
                     <div class="row">
                       <FormField label={t('vis.numValues')} class="grow">
-                        <input
-                          class="input"
-                          type="number"
+                        <NumberInput
                           min={1}
                           max={MAX_TERM_VALUES}
                           value={vis.x.size}
-                          onInput={(e) =>
-                            setX({ size: Math.min(MAX_TERM_VALUES, Math.max(1, Number(e.currentTarget.value) || 10)) })
-                          }
+                          onChange={(size) => setX({ size })}
                         />
                       </FormField>
                       <FormField label={t('vis.rankBy')} class="grow">
@@ -447,14 +443,13 @@ export function Visualize(props: {
                       />
                     </FormField>
                     <FormField label={t('vis.bucketSize')}>
-                      <input
-                        class="input"
-                        type="number"
+                      <NumberInput
                         min={0}
+                        value={Number(vis.x.interval) > 0 ? Number(vis.x.interval) : null}
+                        onChange={(n) => setX({ interval: n ? String(n) : 'auto' })}
+                        onEmpty={() => setX({ interval: 'auto' })}
                         step="any"
                         placeholder={result?.step ? `${t('common.auto')}: ${result.step}` : t('common.auto')}
-                        value={Number(vis.x.interval) > 0 ? vis.x.interval : ''}
-                        onInput={(e) => setX({ interval: e.currentTarget.value || 'auto' })}
                       />
                     </FormField>
                   </>
@@ -513,18 +508,14 @@ export function Visualize(props: {
                           />
                         )}
                         {m.agg === 'percentile' && (
-                          <input
-                            class="input percentile"
-                            type="number"
+                          <NumberInput
                             min={0}
                             max={100}
-                            step="any"
-                            title={t('vis.percentile')}
-                            aria-label={t('vis.percentile')}
                             value={m.param ?? 90}
-                            onInput={(e) =>
-                              setMetric(m.id, { param: Math.min(100, Math.max(0, Number(e.currentTarget.value) || 0)) })
-                            }
+                            onChange={(param) => setMetric(m.id, { param })}
+                            step="any"
+                            class="percentile"
+                            label={t('vis.percentile')}
                           />
                         )}
                       </div>
@@ -566,17 +557,11 @@ export function Visualize(props: {
               {vis.breakdown.field && (
                 <div class="row">
                   <FormField label={t('vis.numValues')} class="grow">
-                    <input
-                      class="input"
-                      type="number"
+                    <NumberInput
                       min={1}
                       max={MAX_BREAKDOWN_VALUES}
                       value={vis.breakdown.size}
-                      onInput={(e) =>
-                        setBreakdown({
-                          size: Math.min(MAX_BREAKDOWN_VALUES, Math.max(1, Number(e.currentTarget.value) || 5)),
-                        })
-                      }
+                      onChange={(size) => setBreakdown({ size })}
                     />
                   </FormField>
                   <label class="row" style="margin-top:14px">

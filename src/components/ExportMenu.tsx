@@ -5,7 +5,7 @@ import type { Field } from '../fields';
 import { t } from '../i18n';
 import { exportDocsSql } from '../queryPlans';
 import type { SortDir } from '../state';
-import { FormField, Popover } from './ui';
+import { FormField, NumberInput, Popover } from './ui';
 
 const MAX_ROWS = 1_000_000;
 
@@ -70,14 +70,7 @@ export function ExportMenu(props: {
           </select>
         </FormField>
         <FormField label={t('exp.rows')}>
-          <input
-            class="input"
-            type="number"
-            min={1}
-            max={MAX_ROWS}
-            value={limit}
-            onInput={(e) => setLimit(Math.min(MAX_ROWS, Math.max(1, Number(e.currentTarget.value) || 1)))}
-          />
+          <NumberInput min={1} max={MAX_ROWS} value={limit} onChange={setLimit} />
         </FormField>
         <p class="hint">{props.columns.length ? t('exp.hint.columns') : t('exp.hint.all')}</p>
         {format === 'csv' && <p class="hint csv">{t('exp.hint.csv')}</p>}
