@@ -82,6 +82,7 @@ export const ko: Messages = {
   'settings.backup.restore': '백업에서 복원…',
   'settings.backup.restored': '{n}개 항목을 복원했습니다. 다시 불러옵니다…',
   'settings.backup.invalid': 'Duckdive 백업이 아닙니다: {error}',
+  'settings.backup.failed': '백업을 저장할 수 없어 아무것도 복원하지 않았습니다: {error}',
   'settings.error.json': '잘못된 JSON: {error}',
   'settings.error.tz': '알 수 없는 시간대: {value}',
   'settings.error.scaled': '각 항목은 [ISO 8601 기간, 패턴] 형식이어야 합니다(예: ["PT1H", "MM-DD HH:mm"])',

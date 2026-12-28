@@ -79,6 +79,7 @@ export const zh_CN: Messages = {
   'settings.backup.restore': '从备份恢复…',
   'settings.backup.restored': '已恢复 {n} 项，正在重新加载…',
   'settings.backup.invalid': '不是 Duckdive 备份：{error}',
+  'settings.backup.failed': '无法保存备份内容，因此未恢复任何数据：{error}',
   'settings.error.json': 'JSON 无效：{error}',
   'settings.error.tz': '未知时区：{value}',
   'settings.error.scaled': '每一项必须是 [ISO 8601 时长, 模式]，例如 ["PT1H", "MM-DD HH:mm"]',

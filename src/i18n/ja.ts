@@ -81,6 +81,7 @@ export const ja: Messages = {
   'settings.backup.restore': 'バックアップから復元…',
   'settings.backup.restored': '{n} 件を復元しました。再読み込みします…',
   'settings.backup.invalid': 'Duckdive のバックアップではありません: {error}',
+  'settings.backup.failed': 'バックアップを保存できなかったため、何も復元していません: {error}',
   'settings.error.json': 'JSON が不正です: {error}',
   'settings.error.tz': '不明なタイムゾーン: {value}',
   'settings.error.scaled': '各要素は [ISO 8601 の期間, パターン] の形式にしてください(例: ["PT1H", "MM-DD HH:mm"])',

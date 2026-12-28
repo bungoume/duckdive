@@ -82,6 +82,8 @@ export const de: Messages = {
   'settings.backup.restore': 'Aus einer Sicherung wiederherstellen…',
   'settings.backup.restored': '{n} Einträge wiederhergestellt; wird neu geladen…',
   'settings.backup.invalid': 'Keine Duckdive-Sicherung: {error}',
+  'settings.backup.failed':
+    'Es wurde nichts wiederhergestellt, da die Sicherung nicht gespeichert werden konnte: {error}',
   'settings.error.json': 'Ungültiges JSON: {error}',
   'settings.error.tz': 'Unbekannte Zeitzone: {value}',
   'settings.error.scaled': 'Jeder Eintrag muss [ISO-8601-Dauer, Muster] sein, z. B. ["PT1H", "MM-DD HH:mm"]',

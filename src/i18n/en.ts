@@ -84,6 +84,7 @@ export const en = {
   'settings.backup.restore': 'Restore from a backup…',
   'settings.backup.restored': '{n} entries restored; reloading…',
   'settings.backup.invalid': 'Not a Duckdive backup: {error}',
+  'settings.backup.failed': 'Nothing was restored, because the backup could not be saved: {error}',
   'settings.error.json': 'Invalid JSON: {error}',
   'settings.error.tz': 'Unknown time zone: {value}',
   'settings.error.scaled': 'Each entry must be [ISO 8601 duration, pattern], e.g. ["PT1H", "MM-DD HH:mm"]',

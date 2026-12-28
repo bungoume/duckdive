@@ -161,13 +161,20 @@ export function Settings() {
   };
   const restore = async (file: File | undefined) => {
     if (!file) return;
+    let items: Record<string, string>;
     try {
-      const n = restoreBackup(parseBackup(await file.text()));
+      items = parseBackup(await file.text());
+    } catch (e) {
+      setRestoreMsg({ ok: false, text: t('settings.backup.invalid', { error: describeError(e) }) });
+      return;
+    }
+    try {
+      const n = restoreBackup(items);
       setRestoreMsg({ ok: true, text: t('settings.backup.restored', { n }) });
       // everything reads localStorage at start-up: start over
       setTimeout(() => location.reload(), 800);
     } catch (e) {
-      setRestoreMsg({ ok: false, text: t('settings.backup.invalid', { error: describeError(e) }) });
+      setRestoreMsg({ ok: false, text: t('settings.backup.failed', { error: describeError(e) }) });
     }
   };
 

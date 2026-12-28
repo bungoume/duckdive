@@ -82,6 +82,7 @@ export const es: Messages = {
   'settings.backup.restore': 'Restaurar desde una copia…',
   'settings.backup.restored': '{n} entradas restauradas; recargando…',
   'settings.backup.invalid': 'No es una copia de Duckdive: {error}',
+  'settings.backup.failed': 'No se restauró nada porque no se pudo guardar la copia de seguridad: {error}',
   'settings.error.json': 'JSON no válido: {error}',
   'settings.error.tz': 'Zona horaria desconocida: {value}',
   'settings.error.scaled': 'Cada entrada debe ser [duración ISO 8601, patrón], p. ej. ["PT1H", "MM-DD HH:mm"]',
