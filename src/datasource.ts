@@ -159,7 +159,11 @@ export function networkPrefixes(files: string[], s3: SourceConfig['s3']): string
   return [...out];
 }
 
-/** Let DuckDB reach the files of this source and nothing else, with credentials only where S3 needs them. */
+/**
+ * Let DuckDB reach the files of this source and nothing else, with credentials only where S3 needs
+ * them. Call it after `progress(…, 'db')`, which detaches the previous source: a connect that fails
+ * before that leaves the previous source in use, and it still has to be readable.
+ */
 async function limitAccess(cfg: SourceConfig, creds: AwsCredentials | null, files: string[]): Promise<void> {
   await cacheAllow(networkPrefixes(files, cfg.s3));
   if (files.some((file) => file.startsWith('s3://'))) await applyS3(cfg, creds);
@@ -384,8 +388,9 @@ interface ViewInfo {
   rangeDependent: boolean;
 }
 
-async function attachDemo(progress: Progress): Promise<ViewInfo> {
+async function attachDemo(cfg: SourceConfig, progress: Progress): Promise<ViewInfo> {
   progress(t('src.demo.progress'), 'db');
+  await limitAccess(cfg, null, []);
   await createDemoTable();
   await exec(`CREATE OR REPLACE VIEW ${VIEW} AS SELECT * FROM demo_logs`);
   return {
@@ -403,6 +408,7 @@ async function attachLocal(cfg: SourceConfig, localFiles: File[], progress: Prog
   const db = getDB();
   const names = uniqueLocalNames(localFiles);
   progress(t('src.local.progress'), 'db');
+  await limitAccess(cfg, null, []);
   for (const [i, f] of localFiles.entries()) {
     await db.registerFileHandle(names[i], f, DataProtocol.BROWSER_FILEREADER, true);
   }
@@ -537,10 +543,9 @@ export async function attachSource(
     throwIfAborted(opts.signal);
     opts.onProgress?.(m, phase);
   };
-  if (cfg.kind !== 'url') await limitAccess(cfg, null, []);
   const view =
     cfg.kind === 'demo'
-      ? await attachDemo(progress)
+      ? await attachDemo(cfg, progress)
       : cfg.kind === 'local'
         ? await attachLocal(cfg, localFiles, progress)
         : await attachRemote(cfg, creds, range, valueFilters, opts, progress);

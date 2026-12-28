@@ -114,6 +114,14 @@ try {
   assert.ok(!requested.includes('secret'), 'a blocked URL is logged without its query');
   assert.deepEqual(app.remoteRequests, []);
   console.log('ok   SQL reaches nothing but the connected source');
+
+  // A connect that fails before DuckDB is touched leaves the previous source connected and readable.
+  await page.getByRole('button', { name: 'Data source', exact: true }).click();
+  await page.locator('.source-page button[aria-pressed]').nth(1).click();
+  await page.locator('.source-page button.connect').click();
+  await page.locator('.source-page .alert.error', { hasText: 'No local files selected' }).waitFor();
+  assert.deepEqual(await run('SELECT value FROM src'), [{ value: 2 }]);
+  console.log('ok   a failed switch keeps the previous source readable');
 } finally {
   await context?.close();
   server.kill();
