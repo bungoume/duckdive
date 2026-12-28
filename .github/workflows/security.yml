@@ -13,7 +13,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -60,8 +60,14 @@ jobs:
         with:
           persist-credentials: false
       # Fails the pull request when it introduces a dependency with a known vulnerability or a
-      # licence the project cannot ship.
+      # licence outside this list, which covers what the lock file holds today. GitHub reports
+      # robust-predicates (Unlicense) with a non-SPDX public-domain tag that no list can match.
       - uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
+        with:
+          allow-licenses: >-
+            0BSD, Apache-2.0, BlueOak-1.0.0, BSD-2-Clause, BSD-2-Clause-Views, BSD-3-Clause,
+            CC-BY-4.0, CC0-1.0, ISC, MIT, MPL-2.0, Unlicense, Zlib
+          allow-dependencies-licenses: pkg:npm/robust-predicates
 
   semgrep:
     name: semgrep
@@ -73,22 +79,44 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # The rules come from a pinned commit: the registry's p/default changes from one day to the
+      # next and failed runs whose code had not changed. These directories hold every rule of
+      # p/default that applies to the languages used here. A Renovate PR moves the commit.
+      - name: Fetch the semgrep rules
+        env:
+          # renovate: datasource=git-refs depName=https://github.com/semgrep/semgrep-rules branch=release
+          SEMGREP_RULES_COMMIT: '5f7cf67b58fc9214d48c12e7b0e6eab685caa033'
+        run: |
+          git init -q "$RUNNER_TEMP/rules"
+          git -C "$RUNNER_TEMP/rules" fetch -q --depth 1 https://github.com/semgrep/semgrep-rules.git "$SEMGREP_RULES_COMMIT"
+          git -C "$RUNNER_TEMP/rules" checkout -q FETCH_HEAD
       # Two audit rules are excluded: the pattern expander compiles a glob the user typed into a
       # RegExp, and one console.warn interpolates a URL. Both run in the user's own browser on
       # the user's own input, so neither is a finding here.
       # The two minimum-release-age rules demand seven days; this repository uses three on purpose
       # (pnpm-workspace.yaml, .github/renovate.json).
+      # html-in-template-string is not in p/default; it reports the SVG and XML that the build and
+      # e2e scripts write from their own constants.
       - name: Semgrep scan
         env:
           # renovate: datasource=docker depName=semgrep/semgrep
           SEMGREP_IMAGE: 'semgrep/semgrep:1.182.0@sha256:4a34048c04fef049f71665047f074cffb00cc3d89482f965a5cd151d589237af'
         run: |
-          docker run --rm -e SEMGREP_SEND_METRICS=off -v "$PWD:/src" -w /src "$SEMGREP_IMAGE" \
-            semgrep scan --config p/default --error --oss-only \
-              --exclude-rule javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp \
-              --exclude-rule javascript.lang.security.audit.unsafe-formatstring.unsafe-formatstring \
-              --exclude-rule package_managers.pnpm.pnpm-missing-minimum-release-age.pnpm-minimum-release-age \
-              --exclude-rule package_managers.renovate.renovate-missing-minimum-release-age.renovate-missing-minimum-release-age
+          cd "$RUNNER_TEMP/rules"
+          configs=()
+          for dir in {javascript,typescript,generic,json,bash}/*/security html/security yaml/github-actions/security \
+            package_managers problem-based-packs/insecure-transport/js-node; do
+            configs+=(--config "$dir")
+          done
+          docker run --rm -e SEMGREP_SEND_METRICS=off \
+            -v "$GITHUB_WORKSPACE:/src:ro" -v "$PWD:/rules:ro" -w /rules "$SEMGREP_IMAGE" \
+            semgrep scan "${configs[@]}" --error --oss-only \
+              --exclude-rule javascript.lang.security.audit.detect-non-literal-regexp \
+              --exclude-rule javascript.lang.security.audit.unsafe-formatstring \
+              --exclude-rule javascript.lang.security.html-in-template-string \
+              --exclude-rule package_managers.pnpm.pnpm-minimum-release-age \
+              --exclude-rule package_managers.renovate.renovate-missing-minimum-release-age \
+              /src
 
   osv-pr:
     name: osv (added dependencies)

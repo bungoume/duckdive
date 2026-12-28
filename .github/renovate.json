@@ -50,6 +50,11 @@
       "automerge": true
     },
     {
+      "description": "A commit of a branch has no release timestamp, so the cooldown would leave the semgrep rules pending forever.",
+      "matchDatasources": ["git-refs"],
+      "minimumReleaseAge": null
+    },
+    {
       "description": "Explicitly approved DuckDB updates may bypass the base 3-day cooldown. Keep the npm exception in sync with pnpm-workspace.yaml; other libraries and transitive dependencies retain the cooldown.",
       "matchPackageNames": ["@duckdb/duckdb-wasm", "duckdb/duckdb"],
       "minimumReleaseAge": "0 days"
@@ -77,6 +82,14 @@
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+SEMGREP_IMAGE: '[^:]+:(?<currentValue>[\\d.]+)@(?<currentDigest>sha256:[0-9a-f]+)'"
       ],
       "versioningTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "The semgrep rules, pinned to a commit of the branch their repository releases from.",
+      "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>git-refs) depName=(?<depName>\\S+) branch=(?<currentValue>\\S+)\\s+[A-Z_]+_COMMIT: '(?<currentDigest>[0-9a-f]{40})'"
+      ]
     },
     {
       "customType": "regex",
