@@ -10,6 +10,7 @@ const out = new URL('../public/duckdb/', import.meta.url).pathname;
 
 // The engine inside @duckdb/duckdb-wasm (`SELECT version()`); an extension only loads into exactly
 // that version. Update both together: a wrong version is a 404 here or a failing e2e/smoke.mjs.
+// Then run scripts/update-duckdb-licenses.mjs.
 const DUCKDB_VERSION = 'v2.0.1';
 const EXTENSIONS = {
   icu: '3a180a5c2948c7a6d84e1afa3c9cb2df1c0f5b58e39262e5483e7688f301b110',
