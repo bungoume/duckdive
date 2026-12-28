@@ -293,6 +293,7 @@ export const ko: Messages = {
     '연결된 소스를 담은 뷰 {view}에 대해 한 문을 실행합니다. 결과는 이 컴퓨터를 벗어나지 않습니다. {key}로 실행합니다.',
   'sql.rows': '{n}행 · {ms} ms',
   'sql.showAll': '전체 {n}행 표시',
+  'sql.truncated': '처음 {n}행만 표시합니다. 다운로드한 파일에는 모든 행이 포함됩니다.',
 
   // ---- dashboard ----
   'dash.hint':

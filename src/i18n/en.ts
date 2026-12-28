@@ -295,6 +295,7 @@ export const en = {
     'One statement over the view {view}, which holds the connected source; the result stays on this machine. {key} runs it.',
   'sql.rows': '{n} rows · {ms} ms',
   'sql.showAll': 'Show all {n} rows',
+  'sql.truncated': 'Only the first {n} rows are shown. A download contains all of them.',
 
   // ---- dashboard ----
   'dash.hint':

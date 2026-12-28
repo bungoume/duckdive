@@ -294,6 +294,7 @@ export const de: Messages = {
     'Eine Anweisung über die Sicht {view}, die die verbundene Quelle enthält; das Ergebnis bleibt auf diesem Rechner. {key} führt sie aus.',
   'sql.rows': '{n} Zeilen · {ms} ms',
   'sql.showAll': 'Alle {n} Zeilen anzeigen',
+  'sql.truncated': 'Nur die ersten {n} Zeilen werden angezeigt. Ein Download enthält alle Zeilen.',
 
   // ---- dashboard ----
   'dash.hint':

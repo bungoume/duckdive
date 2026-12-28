@@ -51,6 +51,25 @@ describe('query cancellation', () => {
     expect(connection.cancelSent).not.toHaveBeenCalled();
   });
 
+  it('stops a statement at the row limit and says so', async () => {
+    const batch = (from: number) => ({
+      schema: { fields: [{ name: 'n' }] },
+      *[Symbol.iterator]() {
+        for (let n = from; n < from + 3; n++) yield { toJSON: () => ({ n }), n };
+      },
+    });
+    connection.send.mockImplementation(async () =>
+      (async function* () {
+        yield batch(0);
+        yield batch(3);
+        throw new Error('read past the limit');
+      })(),
+    );
+    const result = await query('big', undefined, 4);
+    expect([result.rows.length, result.truncated]).toEqual([4, true]);
+    expect(connection.cancelSent).toHaveBeenCalledOnce();
+  });
+
   it('discards a cancelled stream and waits for cancellation before starting another query', async () => {
     let release!: () => void;
     let started!: () => void;

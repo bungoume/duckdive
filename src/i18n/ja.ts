@@ -293,6 +293,7 @@ export const ja: Messages = {
     '接続中のソースを保持するビュー {view} に対して 1 文を実行します。結果はこの端末から出ません。{key} で実行。',
   'sql.rows': '{n} 行 · {ms} ms',
   'sql.showAll': '全 {n} 行を表示',
+  'sql.truncated': '先頭の {n} 行だけを表示しています。ダウンロードにはすべての行が含まれます。',
 
   // ---- dashboard ----
   'dash.hint':

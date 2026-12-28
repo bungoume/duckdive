@@ -126,6 +126,8 @@ export interface QueryResult {
   rows: Row[];
   columns: string[];
   ms: number;
+  /** stopped at `maxRows`: there are more rows than these */
+  truncated: boolean;
 }
 
 const queryLog: { sql: string; ms: number; error?: string }[] = [];
@@ -149,7 +151,11 @@ function enqueue<T>(fn: () => Promise<T>): Promise<T> {
   return p;
 }
 
-export async function query(sql: string, signal?: AbortSignal): Promise<QueryResult> {
+/**
+ * Run one statement and collect its rows. With `maxRows` the result is streamed and the statement
+ * is stopped once there are more, so that a `SELECT *` over the source neither reads nor keeps all of it.
+ */
+export async function query(sql: string, signal?: AbortSignal, maxRows?: number): Promise<QueryResult> {
   const gen = generation;
   return enqueue(async () => {
     if (gen !== generation) throw new CancelledError();
@@ -163,12 +169,19 @@ export async function query(sql: string, signal?: AbortSignal): Promise<QueryRes
     };
     signal?.addEventListener('abort', cancel, { once: true });
     try {
-      const reader = await c.send(sql);
+      const reader = await (maxRows === undefined ? c.send(sql) : c.send(sql, true));
       const rows: Row[] = [];
+      let truncated = false;
       let columns: string[] = [];
       for await (const batch of reader as unknown as AsyncIterable<ArrowTableLike>) {
         if (!columns.length) columns = batch.schema.fields.map((f) => f.name);
         rows.push(...tableToRows(batch));
+        if (maxRows !== undefined && rows.length > maxRows) {
+          rows.length = maxRows;
+          truncated = true;
+          cancel();
+          break;
+        }
       }
       if (!columns.length) {
         const sch = (reader as unknown as { schema?: { fields: { name: string }[] } }).schema;
@@ -180,7 +193,7 @@ export async function query(sql: string, signal?: AbortSignal): Promise<QueryRes
       const ms = performance.now() - t0;
       queryLog.unshift({ sql, ms });
       if (queryLog.length > 50) queryLog.pop();
-      return { rows, columns, ms };
+      return { rows, columns, ms, truncated };
     } catch (e) {
       const ms = performance.now() - t0;
       if (gen !== generation || signal?.aborted || /cancel|interrupt/i.test(String(e))) {

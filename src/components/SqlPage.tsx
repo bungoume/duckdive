@@ -17,6 +17,8 @@ const LS_SQL = 'ddv.sql';
 const LS_SQL_HISTORY = 'ddv.sqlHistory';
 /** rows rendered before "Show all" */
 const PAGE = 500;
+/** rows kept in memory; a download runs the statement again and has no such limit */
+const MAX_ROWS = 10_000;
 
 function loadText(): string {
   try {
@@ -30,6 +32,7 @@ interface Result {
   columns: string[];
   rows: Row[];
   ms: number;
+  truncated: boolean;
   sql: string;
 }
 
@@ -74,9 +77,9 @@ export function SqlPage(props: {
     setError(null);
     setShowAll(false);
     try {
-      const r = await query(sql, run.signal);
+      const r = await query(sql, run.signal, MAX_ROWS);
       if (!run.isCurrent()) return;
-      setResult({ columns: r.columns, rows: r.rows, ms: r.ms, sql });
+      setResult({ columns: r.columns, rows: r.rows, ms: r.ms, truncated: r.truncated, sql });
       setHistory(rememberHistory(LS_SQL_HISTORY, sql, history));
     } catch (e) {
       if (run.isCurrent() && !(e instanceof CancelledError)) setError(describeError(e));
@@ -170,6 +173,7 @@ export function SqlPage(props: {
             <div class="row mb8">
               <span class="hint">
                 {t('sql.rows', { n: result.rows.length.toLocaleString(), ms: Math.round(result.ms) })}
+                {result.truncated && ` · ${t('sql.truncated', { n: MAX_ROWS.toLocaleString() })}`}
               </span>
               <span class="grow" />
               {EXPORT_FORMATS.map((f) => (

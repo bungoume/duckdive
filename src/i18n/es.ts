@@ -294,6 +294,7 @@ export const es: Messages = {
     'Una sentencia sobre la vista {view}, que contiene el origen conectado; el resultado se queda en este equipo. {key} la ejecuta.',
   'sql.rows': '{n} filas · {ms} ms',
   'sql.showAll': 'Mostrar las {n} filas',
+  'sql.truncated': 'Solo se muestran las primeras {n} filas. La descarga contiene todas las filas.',
 
   // ---- dashboard ----
   'dash.hint':

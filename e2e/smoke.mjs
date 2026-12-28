@@ -684,6 +684,17 @@ await step('sql-page', async () => {
     const csv = readFileSync(await download.path(), 'utf8');
     if (!csv.includes('日本;語')) throw new Error('export changed SQL literal: ' + csv);
   }
+  // more rows than the page keeps: stopped at the limit, and the connection still works afterwards
+  await page.fill('.sql-text', 'SELECT range AS n FROM range(1000000000)');
+  await page.press('.sql-text', 'Control+Enter');
+  await settled(page);
+  const note = await page.locator('.sql-result .hint').first().textContent();
+  if (!note.startsWith('10,000 rows') || !note.includes('Only the first 10,000')) throw new Error('no limit: ' + note);
+  await page.fill('.sql-text', 'SELECT range AS n FROM range(10000)');
+  await page.press('.sql-text', 'Control+Enter');
+  await settled(page);
+  const exact = await page.locator('.sql-result .hint').first().textContent();
+  if (!exact.startsWith('10,000 rows') || exact.includes('Only')) throw new Error('limit reported wrongly: ' + exact);
   // the current search becomes a statement
   await page.click('.sql-page button:has-text("Current search")');
   const text = await page.inputValue('.sql-text');

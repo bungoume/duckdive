@@ -286,6 +286,7 @@ export const zh_CN: Messages = {
   'sql.hint': '对保存已连接数据源的视图 {view} 执行一条语句；结果不会离开本机。按 {key} 运行。',
   'sql.rows': '{n} 行 · {ms} ms',
   'sql.showAll': '显示全部 {n} 行',
+  'sql.truncated': '仅显示前 {n} 行。下载的文件包含所有行。',
 
   // ---- dashboard ----
   'dash.hint': '按上方的搜索条件和时间范围展示已保存的可视化；点击图表会对全部图表进行筛选或缩放。',

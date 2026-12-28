@@ -300,6 +300,7 @@ export const fr: Messages = {
     'Une instruction sur la vue {view}, qui contient la source connectée ; le résultat reste sur cette machine. {key} l’exécute.',
   'sql.rows': '{n} lignes · {ms} ms',
   'sql.showAll': 'Afficher les {n} lignes',
+  'sql.truncated': 'Seules les {n} premières lignes sont affichées. Un téléchargement contient toutes les lignes.',
 
   // ---- dashboard ----
   'dash.hint':
