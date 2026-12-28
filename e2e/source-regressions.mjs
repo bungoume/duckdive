@@ -15,6 +15,12 @@ for (const [tenant, n] of [
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'data.csv'), `ts,value\n2026-09-22T12:00:00.164999Z,${n}\n`);
 }
+// more rows than one page, all within three different times
+const TIED_ROWS = 1000;
+writeFileSync(
+  join(fixtures, 'logs', 'ties.csv'),
+  'ts,value\n' + Array.from({ length: TIED_ROWS }, (_, i) => `2026-09-22T12:00:0${i % 3}Z,${i}\n`).join(''),
+);
 const server = spawn(process.execPath, [new URL('./range-server.mjs', import.meta.url).pathname, fixtures, '0'], {
   stdio: ['ignore', 'pipe', 'inherit'],
 });
@@ -129,6 +135,24 @@ try {
   await page.locator('.source-page .alert.error', { hasText: 'No local files selected' }).waitFor();
   assert.deepEqual(await run('SELECT value FROM src'), [{ value: 2 }]);
   console.log('ok   a failed switch keeps the previous source readable');
+
+  // "Load more" pages through rows that share a time: every row appears, and none twice.
+  await page.locator('.kinds button', { hasText: 'S3 / HTTPS URL' }).click();
+  await page.locator('.source-page textarea').first().fill(`${base}/logs/ties.csv`);
+  await page.locator('.source-page button.connect').click();
+  await page.locator('.alert.ok', { hasText: 'ties.csv' }).waitFor();
+  const tied = { ...state, discover: { columns: ['value'], sort: [], interval: 'auto', breakdown: null } };
+  await page.evaluate(
+    (s) => (location.hash = `#/discover?s=${s}`),
+    Buffer.from(JSON.stringify(tied)).toString('base64url'),
+  );
+  const cells = page.locator('table.docs td.cell');
+  for (let shown = 100; shown < TIED_ROWS; shown += 100) {
+    await page.locator('.load-more button', { hasText: `(${shown} of` }).click();
+    await cells.nth(shown).waitFor();
+  }
+  assert.equal(new Set(await cells.allTextContents()).size, TIED_ROWS);
+  console.log('ok   "Load more" shows every row of a time once');
 } finally {
   await context?.close();
   server.kill();

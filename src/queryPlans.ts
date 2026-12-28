@@ -92,7 +92,12 @@ export function buildDocsQuery(
   };
 }
 
-/** ORDER BY of the document table: the chosen sorts, else by time (newest first unless `timeDir` says asc; '' without a time field). */
+/**
+ * ORDER BY of the document table: the chosen sorts, else by time (newest first unless `timeDir`
+ * says asc; '' without a time field). Rows that tie are ordered by a hash of their content:
+ * otherwise DuckDB orders them differently for every LIMIT / OFFSET, and "Load more" would repeat
+ * some rows and never show others.
+ */
 export function docsOrder(
   sort: { field: string; dir: SortDir }[],
   fields: Field[],
@@ -117,7 +122,7 @@ export function docsOrder(
     order.push(`${expr} ${s.dir === 'asc' ? 'ASC' : 'DESC'} NULLS LAST`);
   }
   if (!order.length && timeExpr) order.push(`${timeExpr} ${timeDir === 'asc' ? 'ASC' : 'DESC'} NULLS LAST`);
-  return order.length ? ' ORDER BY ' + order.join(', ') : '';
+  return order.length ? ` ORDER BY ${order.join(', ')}, hash(t)` : '';
 }
 
 /**
