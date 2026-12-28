@@ -8,10 +8,8 @@
       "Action": "sts:AssumeRoleWithWebIdentity",
       "Condition": {
         "StringEquals": {
-          "accounts.google.com:aud": "YOUR-OAUTH-CLIENT-ID.apps.googleusercontent.com"
-        },
-        "StringLike": {
-          "accounts.google.com:email": "*@example.com"
+          "accounts.google.com:aud": "YOUR-OAUTH-CLIENT-ID.apps.googleusercontent.com",
+          "accounts.google.com:sub": ["GOOGLE-ACCOUNT-ID-OF-A-USER", "GOOGLE-ACCOUNT-ID-OF-ANOTHER-USER"]
         }
       }
     }
