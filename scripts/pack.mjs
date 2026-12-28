@@ -24,6 +24,12 @@ function verifyBuild(stage, manifest, target) {
       throw new Error(`${target} assets/${file} still carries the __ddv test hooks`);
   }
 
+  // Store policy: all code comes with the package, DuckDB's extensions included.
+  const bundled = readdirSync(join(stage, 'duckdb', 'extensions'), { recursive: true });
+  for (const name of ['icu', 'json', 'parquet'])
+    if (!bundled.some((file) => file.endsWith(`${name}.duckdb_extension.wasm`)))
+      throw new Error(`${target} does not bundle DuckDB's ${name} extension`);
+
   if (target === 'firefox') {
     if (!manifest.background?.scripts?.includes('background.js') || manifest.background.service_worker)
       throw new Error('Firefox must use background.scripts, not background.service_worker');

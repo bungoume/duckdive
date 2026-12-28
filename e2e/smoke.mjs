@@ -6,7 +6,7 @@ import { launchExtension, settled } from './ext-context.mjs';
 
 const out = process.env.OUT ?? new URL('../release/e2e', import.meta.url).pathname;
 mkdirSync(out, { recursive: true });
-const { context, page, appUrl } = await launchExtension();
+const { context, page, appUrl, remoteRequests } = await launchExtension();
 const base = appUrl;
 const errors = [];
 page.on('console', (m) => {
@@ -400,6 +400,16 @@ await step('export', async () => {
     .map((l) => JSON.parse(l));
   console.log(`     ${jl.name}: ${docs.length} docs, keys=${Object.keys(docs[0]).join(',')}`);
   if (docs.length !== 3 || !('http.method' in docs[0])) throw new Error('unexpected JSON Lines');
+});
+await step('no-remote-requests', async () => {
+  // the demo table (json), time zones (icu) and the Parquet export have loaded every extension by now
+  const loaded = await page.evaluate(() =>
+    window.__ddv
+      .query('SELECT extension_name AS n FROM duckdb_extensions() WHERE loaded ORDER BY 1')
+      .then((r) => r.rows.map((x) => x.n)),
+  );
+  for (const name of ['icu', 'json', 'parquet']) assert.ok(loaded.includes(name), `${name} is not loaded: ${loaded}`);
+  assert.deepEqual(remoteRequests, []);
 });
 await step('auto-refresh', async () => {
   // every 10 s: the relative range is resolved again on its own (the hit bar shows the new bounds), then it is switched off

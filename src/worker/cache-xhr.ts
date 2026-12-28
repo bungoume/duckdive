@@ -1,4 +1,4 @@
-import { hexHead, isDataUrl, isExtensionUrl, type HeaderMap, type NativeResult } from './cache-util';
+import { hexHead, isDataUrl, type HeaderMap, type NativeResult } from './cache-util';
 import { RequestFailed, HEAD_TIMEOUT_MS, CHUNK_TIMEOUT_MS, WHOLE_FILE_TIMEOUT_MS } from './cache-network';
 import type { CacheLogEntry as LogEntry } from '../cacheProtocol';
 
@@ -55,7 +55,7 @@ export function createCachingXHR(NativeXHR: typeof XMLHttpRequest, origin: strin
       if (!cache.available() || this.isAsync) return false;
       if (!isDataUrl(this.url, origin)) return false;
       if (this.method === 'HEAD') return true;
-      if (this.method === 'GET' && (this.reqHeaders['range'] || isExtensionUrl(this.url))) return true;
+      if (this.method === 'GET' && this.reqHeaders['range']) return true;
       return false;
     }
 

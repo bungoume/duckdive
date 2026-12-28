@@ -38,31 +38,11 @@ export function cacheKey(url: string): string {
   return u.toString();
 }
 
-/** OPFS file name for a cached DuckDB extension (FNV-1a, two 32-bit lanes). */
-export function hashName(s: string): string {
-  let h1 = 0x811c9dc5;
-  let h2 = 0x01000193;
-  for (let i = 0; i < s.length; i++) {
-    const c = s.charCodeAt(i);
-    h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
-    h2 = Math.imul(h2 ^ c, 0x811c9dc5) >>> 0;
-  }
-  return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
-}
-
 /** An http(s) URL on another origin: data DuckDB reads remotely, as opposed to the app's own files. */
 export function isDataUrl(url: string, ownOrigin: string): boolean {
   try {
     const u = new URL(url);
     return /^https?:$/.test(u.protocol) && u.origin !== ownOrigin;
-  } catch {
-    return false;
-  }
-}
-
-export function isExtensionUrl(url: string): boolean {
-  try {
-    return /\.duckdb_extension\.wasm$/.test(new URL(url).pathname);
   } catch {
     return false;
   }

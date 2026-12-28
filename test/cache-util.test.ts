@@ -4,10 +4,8 @@ import {
   evictionPlan,
   checksum,
   etagFrom,
-  hashName,
   hexHead,
   isDataUrl,
-  isExtensionUrl,
   looksGzip,
   parseHeaders,
   parseRange,
@@ -54,9 +52,7 @@ describe('URL classification', () => {
     expect(isDataUrl('not a url', 'chrome-extension://abc')).toBe(false);
   });
 
-  it('recognises DuckDB extension bundles and gzip objects by path', () => {
-    expect(isExtensionUrl('https://extensions.duckdb.org/v1.4.3/wasm_eh/json.duckdb_extension.wasm')).toBe(true);
-    expect(isExtensionUrl('https://h/data.parquet')).toBe(false);
+  it('recognises gzip objects by path', () => {
     expect(looksGzip('https://h/a/b.log.GZ?x=1')).toBe(true);
     expect(looksGzip('https://h/a/b.parquet')).toBe(false);
     expect(looksGzip('nope')).toBe(false);
@@ -106,11 +102,6 @@ describe('hashes', () => {
     expect(checksum(a)).toBe(checksum(new Uint8Array([1, 2, 3])));
     expect(checksum(a)).not.toBe(checksum(new Uint8Array([1, 2, 4])));
     expect(checksum(new Uint8Array(0))).not.toBe(0);
-  });
-
-  it('names are 16 hex characters and differ per input', () => {
-    expect(hashName('https://h/a')).toMatch(/^[0-9a-f]{16}$/);
-    expect(hashName('https://h/a')).not.toBe(hashName('https://h/b'));
   });
 
   it('shows the first bytes as hex', () => {

@@ -25,15 +25,12 @@ export async function initDuckDB(): Promise<void> {
       filesystem: { reliableHeadRequests: true, allowFullHTTPReads: false, forceFullHTTPReads: false },
     });
     conn = await db.connect();
-    // Everything this app reads is served by extensions that come with the duckdb-wasm bundle, and
-    // they are loaded on demand (json for the demo table's JSON column, for instance), so autoload
-    // stays on. Autoinstall is what would go to an extension repository for one that is missing:
-    // a third-party host, executable code, and a request the host permissions would refuse anyway.
-    try {
-      await conn.query(`SET autoinstall_known_extensions=false`);
-    } catch {
-      /* older DuckDB without the setting */
-    }
+    // DuckDB loads its extensions (icu, json, parquet) on demand, by default from
+    // extensions.duckdb.org. They are executable code, which has to come with this package:
+    // scripts/prepare-duckdb.mjs puts them next to the runtime in the layout of that repository.
+    const repository = new URL('/duckdb/extensions', location.href).href;
+    await conn.query(`SET custom_extension_repository='${repository}'`);
+    await conn.query(`SET autoinstall_known_extensions=false`);
     // All naive timestamps are interpreted as UTC. Display conversion happens in the browser.
     // (Setting TimeZone needs the icu extension; without it DuckDB-Wasm already behaves as UTC.)
     try {

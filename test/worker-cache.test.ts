@@ -130,10 +130,6 @@ describe('cache index validation', () => {
       name: 'invalid chunk size',
       change: (index: Record<string, unknown>) => ({ ...index, config: { chunkSize: 0 } }),
     },
-    {
-      name: 'invalid extension metadata',
-      change: (index: Record<string, unknown>) => ({ ...index, ext: { url: null } }),
-    },
   ])('restarts an invalid cache without disabling OPFS: $name', async ({ change }) => {
     const { control, slab } = await bootCache(206, 'BBBBBBBB', 'new', false, change);
     expect(slab.truncate).toHaveBeenCalledWith(0);
