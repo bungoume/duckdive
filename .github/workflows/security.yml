@@ -76,6 +76,8 @@ jobs:
       # Two audit rules are excluded: the pattern expander compiles a glob the user typed into a
       # RegExp, and one console.warn interpolates a URL. Both run in the user's own browser on
       # the user's own input, so neither is a finding here.
+      # The two minimum-release-age rules demand seven days; this repository uses three on purpose
+      # (pnpm-workspace.yaml, .github/renovate.json).
       - name: Semgrep scan
         env:
           # renovate: datasource=docker depName=semgrep/semgrep
@@ -84,7 +86,9 @@ jobs:
           docker run --rm -e SEMGREP_SEND_METRICS=off -v "$PWD:/src" -w /src "$SEMGREP_IMAGE" \
             semgrep scan --config p/default --error --oss-only \
               --exclude-rule javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp \
-              --exclude-rule javascript.lang.security.audit.unsafe-formatstring.unsafe-formatstring
+              --exclude-rule javascript.lang.security.audit.unsafe-formatstring.unsafe-formatstring \
+              --exclude-rule package_managers.pnpm.pnpm-missing-minimum-release-age.pnpm-minimum-release-age \
+              --exclude-rule package_managers.renovate.renovate-missing-minimum-release-age.renovate-missing-minimum-release-age
 
   osv-pr:
     name: osv (added dependencies)
