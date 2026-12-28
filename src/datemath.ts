@@ -106,8 +106,8 @@ const ABSOLUTE =
 /**
  * An absolute timestamp a person typed. With a trailing Z or offset it names an instant; without
  * one it is a wall clock of the display time zone, which is the zone every date on screen uses.
- * DuckDB-Wasm carries no ICU extension, so letting it cast the text would drop the offset and
- * read the rest as UTC. Returns null when the text is not a timestamp.
+ * DuckDB would read the latter as UTC, so the text is not left to it. Returns null when it is not
+ * a timestamp.
  */
 export function parseAbsolute(s: string, tz = effectiveTimeZone()): Date | null {
   const m = ABSOLUTE.exec(s.trim());
