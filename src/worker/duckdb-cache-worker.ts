@@ -448,7 +448,7 @@ self.onmessage = (ev: MessageEvent) => {
 void (async () => {
   await initOpfs();
   (self as unknown as { XMLHttpRequest: unknown }).XMLHttpRequest = CachingXHR;
-  importScripts(new URL('/duckdb/duckdb-browser-eh.worker.js', self.location.href).href);
+  importScripts(new URL('/duckdb/duckdb-browser-base.worker.js', self.location.href).href);
   const duck = self.onmessage as ((ev: MessageEvent) => void) | null;
   self.onmessage = (ev: MessageEvent) => {
     if (isPortMessage(ev)) attachControlPort(ev.ports[0]);

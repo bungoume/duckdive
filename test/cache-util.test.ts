@@ -47,7 +47,7 @@ describe('cacheKey', () => {
 describe('URL classification', () => {
   it('treats http(s) URLs on other origins as data', () => {
     expect(isDataUrl('https://b.s3.amazonaws.com/k', 'chrome-extension://abc')).toBe(true);
-    expect(isDataUrl('chrome-extension://abc/duckdb/duckdb-eh.wasm', 'chrome-extension://abc')).toBe(false);
+    expect(isDataUrl('chrome-extension://abc/duckdb/duckdb-base.wasm', 'chrome-extension://abc')).toBe(false);
     expect(isDataUrl('http://localhost:5299/x', 'http://localhost:5299')).toBe(false);
     expect(isDataUrl('data:text/plain,x', 'chrome-extension://abc')).toBe(false);
     expect(isDataUrl('not a url', 'chrome-extension://abc')).toBe(false);

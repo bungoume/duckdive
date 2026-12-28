@@ -19,7 +19,7 @@ export async function initDuckDB(): Promise<void> {
     worker.postMessage({ type: 'ddv-cache-port' }, [port]);
     const logger = new duckdb.VoidLogger();
     db = new duckdb.AsyncDuckDB(logger, worker);
-    await db.instantiate(new URL('/duckdb/duckdb-eh.wasm', location.href).href);
+    await db.instantiate(new URL('/duckdb/duckdb-base.wasm', location.href).href);
     // Force HTTP range reads: with the defaults duckdb-wasm downloads whole files.
     await db.open({
       filesystem: { reliableHeadRequests: true, allowFullHTTPReads: false, forceFullHTTPReads: false },

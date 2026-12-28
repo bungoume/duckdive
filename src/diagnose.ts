@@ -135,7 +135,7 @@ export async function inspectGzip(buf: Uint8Array): Promise<NonNullable<FileRepo
   else if (method !== 8)
     verdict = `gzip header says compression method ${method} (only 8 = deflate is valid): header is damaged or the object is not a standard gzip`;
   else if (members > 1)
-    verdict = `concatenated (multi-member) gzip with ${members} members. DuckDB may mis-read member boundaries (rows go missing or the header check fails mid-file); convert these files to Parquet (scripts/alb-to-parquet.sh) if the counts look wrong`;
+    verdict = `concatenated (multi-member) gzip with ${members} members. DuckDB reads such files, so the reason is more likely in its message or in one damaged member`;
   else if (membersError) verdict = `damaged gzip: ${membersError}`;
   else if (error) verdict = `single member, but the browser cannot inflate it: ${error}`;
   else if (inflated !== null && inflated !== isize)

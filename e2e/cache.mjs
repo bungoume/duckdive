@@ -221,8 +221,8 @@ for (const d of [today, yesterday, old]) {
       ).join('\n') + '\n',
     ),
   );
-  // Concatenated (multi-member) gzip, as AWS log delivery writes it. DuckDB loses rows on these
-  // (see the concatenated-gzip section): the fixture measures how much.
+  // Concatenated (multi-member) gzip, as AWS log delivery writes it. DuckDB 1.5 lost rows on these
+  // (see the concatenated-gzip section).
   {
     const line = (i) => `${t.toISOString()} member ${i} 203.0.113.${i % 255} GET /p/${i} 200\n`;
     const members = [];
@@ -1276,13 +1276,9 @@ await section('templates', async () => {
 });
 
 await section('concatenated-gzip', async () => {
-  // ---- concatenated gzip: DuckDB reads these itself and silently drops rows at member boundaries ----
-  // The 3 fixtures hold 3000 + 20000 + 100 = 23100 lines. DuckDB's gzip reader only continues into
-  // the next member when the read that filled its 32 KB buffer was a full one (duckdb
-  // src/common/compressed_file_system.cpp) and otherwise closes the file where the footer sits
-  // (gzip_file_system.cpp, "Only footer is available"), so a short read at a boundary ends the file
-  // early with no error. This check records that loss; it fails once DuckDB stops dropping rows,
-  // which is the signal to convert it into an equality assertion.
+  // ---- concatenated gzip: every member is read ----
+  // The 3 fixtures hold 3000 + 20000 + 100 = 23100 lines. DuckDB 1.5 dropped rows at member
+  // boundaries without an error, which no user would notice, so the count has to be exact.
   const TOTAL = 3000 + 20000 + 100;
   await openSource();
   await page.fill('.source-page textarea', 's3://bucket/multigz/{yyyy}/{MM}/{dd}/*.log.gz');
@@ -1297,9 +1293,9 @@ await section('concatenated-gzip', async () => {
   const multiRows = await q('SELECT count(*) n FROM src');
   const got = Number(multiRows?.[0]?.n);
   check(
-    'concatenated gzip: read directly, rows are lost at member boundaries (known DuckDB behaviour)',
-    !multiErr && got > 0 && got < TOTAL,
-    multiErr ?? `${got} of ${TOTAL} rows (${TOTAL - got} lost); equal to ${TOTAL} means DuckDB fixed it`,
+    'concatenated gzip: all rows of all members are read',
+    !multiErr && got === TOTAL,
+    multiErr ?? `${got} of ${TOTAL} rows`,
   );
   const cachedM = (await page.evaluate(() => window.__ddv.cacheFiles({ all: true }))).files.filter((f) =>
     /multigz/.test(f.url),

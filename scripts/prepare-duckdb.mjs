@@ -10,19 +10,20 @@ const out = new URL('../public/duckdb/', import.meta.url).pathname;
 
 // The engine inside @duckdb/duckdb-wasm (`SELECT version()`); an extension only loads into exactly
 // that version. Update both together: a wrong version is a 404 here or a failing e2e/smoke.mjs.
-const DUCKDB_VERSION = 'v1.5.6';
+const DUCKDB_VERSION = 'v2.0.1';
 const EXTENSIONS = {
-  icu: '5923255adfafb76883679ab9fce82b690452698e2e8cfa5a0847d7cacfa4bf28',
-  json: '2f100ca7d08598ad084405ab1bab7691fd1f30d0d50cc492534042c45205bada',
-  parquet: '33094a01b3a1dc27c4158f4c1fa13c45c240eea6ba07197a19a1925f002ca473',
+  icu: '3a180a5c2948c7a6d84e1afa3c9cb2df1c0f5b58e39262e5483e7688f301b110',
+  json: '01a1b18983a3515e606863c8cf284ec9ee988e7a7f578dbd1ef9c83c5b096389',
+  parquet: 'fa88a43aa7366f3ac3b6d0ea6b3a0292c8da45b06070aabcd56da1233078ebcf',
 };
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 mkdirSync(out, { recursive: true });
-for (const f of ['duckdb-eh.wasm', 'duckdb-browser-eh.worker.js']) copyFileSync(join(dist, f), join(out, f));
+for (const f of ['duckdb-base.wasm', 'duckdb-browser-base.worker.js']) copyFileSync(join(dist, f), join(out, f));
 
 // The layout of DuckDB's own repository, which is what custom_extension_repository expects (src/duck.ts).
+// The platform is still called wasm_eh, although the runtime files are now named "base".
 const platform = `${DUCKDB_VERSION}/wasm_eh`;
 const files = Object.entries(EXTENSIONS).map(([name, hash]) => ({ file: `${name}.duckdb_extension.wasm`, hash }));
 const current = files.every(({ file, hash }) => {
