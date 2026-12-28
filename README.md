@@ -60,7 +60,7 @@ Commits on `main` follow [Conventional Commits](https://www.conventionalcommits.
 
 release-please keeps one pull request open and rewrites it on every push to `main` with the next version, the new `CHANGELOG.md` section and the release notes. Nothing is published until that pull request is merged; merging it is the release.
 
-`.github/workflows/release.yml` then tags the version, creates a GitHub Release with the changelog section as its notes, and attaches the Chrome, Firefox and Edge zips built by `pnpm run pack`. Those packages go to their respective stores by hand. The version is written by release-please into `package.json` (it becomes every manifest's `version`) and `.github/release-please-manifest.json`; no version is edited and no tag is pushed by hand. Tags and published releases are never moved or rewritten; a mistake is fixed by the next version.
+`.github/workflows/release.yml` then tags the version, creates a draft GitHub Release with the changelog section as its notes, attaches the Chrome, Firefox and Edge zips built by `pnpm run pack`, and publishes it. Each zip has a build attestation: `gh attestation verify <zip> --repo bungoume/duckdive` shows the commit and workflow it came from. Those packages go to their respective stores by hand. The version is written by release-please into `package.json` (it becomes every manifest's `version`) and `.github/release-please-manifest.json`; no version is edited and no tag is pushed by hand. Tags and published releases are never moved or rewritten; a mistake is fixed by the next version.
 
 ## Languages
 
