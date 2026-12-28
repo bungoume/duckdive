@@ -21,6 +21,11 @@ writeFileSync(
   join(fixtures, 'logs', 'ties.csv'),
   'ts,value\n' + Array.from({ length: TIED_ROWS }, (_, i) => `2026-09-22T12:00:0${i % 3}Z,${i}\n`).join(''),
 );
+// IDs next to each other that are the same number once rounded to a double
+writeFileSync(
+  join(fixtures, 'logs', 'ids.csv'),
+  'ts,id\n2026-09-22T12:00:00Z,1234567890123456788\n2026-09-22T12:00:01Z,1234567890123456789\n',
+);
 const server = spawn(process.execPath, [new URL('./range-server.mjs', import.meta.url).pathname, fixtures, '0'], {
   stdio: ['ignore', 'pipe', 'inherit'],
 });
@@ -153,6 +158,25 @@ try {
   }
   assert.equal(new Set(await cells.allTextContents()).size, TIED_ROWS);
   console.log('ok   "Load more" shows every row of a time once');
+
+  // A 64-bit ID is shown digit by digit, and the filter made from it finds its row and no other.
+  await page.getByRole('button', { name: 'Data source', exact: true }).click();
+  await page.locator('.source-page textarea').first().fill(`${base}/logs/ids.csv`);
+  await page.locator('.source-page button.connect').click();
+  await page.locator('.alert.ok', { hasText: 'ids.csv' }).waitFor();
+  await page.evaluate(
+    (s) => (location.hash = `#/discover?s=${s}`),
+    Buffer.from(JSON.stringify(state)).toString('base64url'),
+  );
+  const newest = page.locator('table.docs .source-summary').first();
+  await newest.filter({ hasText: 'id: 1234567890123456789' }).waitFor();
+  await page.click('table.docs tbody tr:first-child td.expand button');
+  const id = page.locator('.doc-detail table.kv tr', { hasText: '1234567890123456789' });
+  await id.hover();
+  await id.getByRole('button', { name: 'Filter for value' }).click();
+  await page.locator('.hits .n', { hasText: /^1$/ }).waitFor();
+  await newest.filter({ hasText: 'id: 1234567890123456789' }).waitFor();
+  console.log('ok   a filter for a 64-bit ID finds its row');
 } finally {
   await context?.close();
   server.kill();

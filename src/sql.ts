@@ -21,8 +21,8 @@ export function lit(s: string): string {
  */
 export function numberLiteral(v: string): string | null {
   const s = v.trim();
-  // up to the 39 digits of a DuckDB HUGEINT; a longer one is compared as a double
-  if (/^[+-]?\d+$/.test(s) && s.replace(/\D/g, '').length <= 38) return s.replace(/^\+/, '');
+  // kept digit by digit as far as a DuckDB HUGEINT or DECIMAL goes; a longer one is compared as a double
+  if (/^[+-]?\d+(\.\d+)?$/.test(s) && s.replace(/\D/g, '').length <= 38) return s.replace(/^\+/, '');
   if (!/^[+-]?(\d+\.\d*|\.\d+|\d+)([eE][+-]?\d+)?$/.test(s)) return null;
   const n = Number(s);
   return Number.isFinite(n) ? String(n) : null;

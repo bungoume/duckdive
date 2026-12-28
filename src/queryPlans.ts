@@ -52,6 +52,17 @@ export interface Doc {
   cols: Record<string, unknown>;
 }
 
+/**
+ * JSON.parse reviver: a number with more digits than a double holds (a 64-bit ID, a wide DECIMAL)
+ * stays the text it was written as. Rounded, it would show a value the row does not have, and
+ * filtering for that value would find nothing.
+ */
+function keepDigits(_key: string, value: unknown, context?: { source?: string }): unknown {
+  const text = context?.source;
+  if (typeof value !== 'number' || !text || text.replace(/\D/g, '').length <= 15) return value;
+  return String(value) === text ? value : text;
+}
+
 export function buildDocsQuery(
   where: string,
   timeExpr: string | null,
@@ -75,7 +86,7 @@ export function buildDocsQuery(
       const docs = rows.map((row) => {
         let source: Record<string, unknown>;
         try {
-          const parsed: unknown = JSON.parse(String(row.__src));
+          const parsed: unknown = JSON.parse(String(row.__src), keepDigits);
           source =
             parsed && typeof parsed === 'object' && !Array.isArray(parsed)
               ? (parsed as Record<string, unknown>)
