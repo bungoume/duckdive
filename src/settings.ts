@@ -116,6 +116,12 @@ const store = createStore<AppSettings>(load());
 
 export const getSettings = store.get;
 
+// Another tab changed them (key is null when it cleared everything): follow, so that the next
+// change made here does not write the old values back.
+globalThis.addEventListener?.('storage', (e: StorageEvent) => {
+  if (e.key === LS_SETTINGS || e.key === null) store.set(load());
+});
+
 export function updateSettings(patch: Partial<AppSettings>) {
   const next = sanitize({ ...store.get(), ...patch });
   saveLocal(LS_SETTINGS, JSON.stringify(next));

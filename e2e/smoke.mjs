@@ -879,6 +879,33 @@ await step('theme', async () => {
   if (tipFill.includes('255, 255, 255') || pillBg.includes('255, 255, 255'))
     throw new Error('white boxes in the dark theme');
 });
+await step('two-tabs', async () => {
+  const other = await context.newPage();
+  await other.goto(base);
+  await settled(other);
+  // what one tab changes in the settings is still there after a change in the other
+  await other.click('.header nav button:has-text("Settings")');
+  await page.selectOption('.theme-select', 'dark');
+  await other.waitForSelector('html[data-theme="dark"]', { timeout: 5000 });
+  await other.locator('.settings-page input[type="checkbox"]').click();
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('ddv.settings')));
+  assert.equal(stored.theme, 'dark');
+  await other.locator('.settings-page input[type="checkbox"]').click();
+  await page.selectOption('.theme-select', 'system');
+  // and both keep the visualization they save
+  for (const tab of [page, other]) await tab.click('.header nav button:has-text("Visualize")');
+  for (const [tab, title] of [
+    [page, 'first tab'],
+    [other, 'second tab'],
+  ]) {
+    await tab.locator('.vis-panel input').first().fill(title);
+    await tab.click('.vis-panel button:has-text("Save")');
+  }
+  const titles = await page.evaluate(() => JSON.parse(localStorage.getItem('ddv.savedVis')).items.map((s) => s.title));
+  assert.deepEqual(titles.slice(-2), ['first tab', 'second tab']);
+  await other.close();
+  await page.click('.header nav button:has-text("Settings")');
+});
 await step('backup', async () => {
   // the backup file holds the ddv.* entries; restoring it reloads the app
   const [dl] = await Promise.all([

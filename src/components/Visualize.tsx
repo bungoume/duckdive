@@ -17,7 +17,7 @@ import {
   type SearchState,
   type VisState,
 } from '../state';
-import { loadSavedVis, storeSavedVis } from '../savedViews';
+import { changeSavedVis, loadSavedVis, withSaved } from '../savedViews';
 import { Chart, type ChartPick } from './Chart';
 import { DataTable, MetricTiles } from './VisTable';
 import { FieldSidebar } from './FieldSidebar';
@@ -192,28 +192,21 @@ export function Visualize(props: {
 
   const save = () => {
     const title = vis.title.trim() || t('vis.visualizationN', { n: saved.length + 1 });
-    const existing = saved.find((s) => s.title === title);
     const item: SavedVis = {
-      id: existing?.id ?? newId(),
+      id: newId(),
       title,
       savedAt: new Date().toISOString(),
       vis: { ...vis, title },
       search,
     };
-    const list = existing ? saved.map((s) => (s.id === existing.id ? item : s)) : [...saved, item];
-    setSaved(list);
-    storeSavedVis(list);
+    setSaved(changeSavedVis((stored) => withSaved(stored, item)));
     setVis({ title });
   };
   const load = (s: SavedVis) => {
     props.onVis(s.vis);
     props.onSearch({ ...search, query: s.search.query, filters: s.search.filters });
   };
-  const del = (id: string) => {
-    const list = saved.filter((s) => s.id !== id);
-    setSaved(list);
-    storeSavedVis(list);
-  };
+  const del = (id: string) => setSaved(changeSavedVis((stored) => stored.filter((s) => s.id !== id)));
 
   const xLabel = xAxisLabel(vis, interval, props.timeField?.name ?? null, result?.step ?? null);
   const gLabel = breakdownLabel(vis);
