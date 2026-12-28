@@ -11,11 +11,13 @@ on:
     paths: ['.github/**']
   pull_request:
     paths: ['.github/**']
+  schedule:
+    - cron: '5 3 * * 1' # weekly, so new advisories are checked against unchanged workflows too
 
 permissions: {}
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -61,6 +63,10 @@ jobs:
         run: |
           "$RUNNER_TEMP/arbitre" --profile correctness --format github
 
+      # The token turns on the online audits: actions with a known vulnerability, and pinned commits
+      # that do not belong to the repository they name.
       - name: Run zizmor
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          "$RUNNER_TEMP/zizmor" --format=github --no-online-audits .github
+          "$RUNNER_TEMP/zizmor" --format=github .github

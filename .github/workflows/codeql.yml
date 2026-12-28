@@ -10,9 +10,9 @@ on:
 # Nothing is granted by default; the job below asks for what it needs.
 permissions: {}
 
-# One run per branch; a newer push cancels the run it supersedes.
+# A newer push to a pull request cancels the run it supersedes; every push to main is checked.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
