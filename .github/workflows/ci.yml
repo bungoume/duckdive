@@ -42,12 +42,25 @@ jobs:
       - run: pnpm run lint
       - run: pnpm run test:unit
 
-  smoke-e2e:
-    name: smoke e2e
+  e2e:
+    name: ${{ matrix.name }} e2e
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
+    # smoke.mjs alone takes over a minute; the others are grouped to stay below it.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: smoke
+            suites: smoke
+          - name: pages
+            suites: accessibility log-diff comparison source-regressions
+          - name: alb-cloudfront
+            suites: alb-analysis cloudfront-analysis
+          - name: vpc-cloudtrail
+            suites: vpc-flow-analysis cloudtrail-analysis
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -62,19 +75,20 @@ jobs:
       # pin the UI to English and keep screenshots for failures only. Add it back before
       # asserting on CJK text in the browser.
       - run: pnpm exec playwright install chromium
-      - run: node e2e/smoke.mjs
-      - run: node e2e/log-diff.mjs
-      - run: node e2e/alb-analysis.mjs
-      - run: node e2e/cloudfront-analysis.mjs
-      - run: node e2e/vpc-flow-analysis.mjs
-      - run: node e2e/cloudtrail-analysis.mjs
-      - run: node e2e/comparison.mjs
-      - run: node e2e/source-regressions.mjs
-      - run: node e2e/accessibility.mjs
+      # one after another: the suites with fixtures share a port
+      - name: Run the suites
+        env:
+          SUITES: ${{ matrix.suites }}
+        run: |
+          for suite in $SUITES; do
+            echo "::group::$suite"
+            node "e2e/$suite.mjs"
+            echo "::endgroup::"
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: smoke-screenshots
+          name: ${{ matrix.name }}-screenshots
           path: release/e2e/*.png
 
   cache-e2e:
