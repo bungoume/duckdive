@@ -24,6 +24,7 @@ function find(node: unknown, type: string): Node | undefined {
     const v = node as Node;
     return v.type === type ? v : find(v.props.children, type);
   }
+  return undefined;
 }
 
 beforeEach(() => {
