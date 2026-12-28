@@ -32,21 +32,10 @@ export async function initDuckDB(): Promise<void> {
     await conn.query(`SET custom_extension_repository='${repository}'`);
     await conn.query(`SET autoinstall_known_extensions=false`);
     // All naive timestamps are interpreted as UTC. Display conversion happens in the browser.
-    // (Setting TimeZone needs the icu extension; without it DuckDB-Wasm already behaves as UTC.)
-    try {
-      await conn.query(`SET TimeZone='UTC'`);
-    } catch {
-      /* icu not available: default is UTC */
-    }
-    // DuckDB 1.3+ has an in-memory cache of remote file bytes; the OPFS range cache in the worker
-    // serves that purpose persistently and with ETag checks, so it is switched off to spare the
-    // wasm heap. Note that DuckDB-Wasm 1.4 still keeps Parquet footers and blocks it has read
-    // for the session regardless of this setting (see e2e/cache.mjs, the STS check).
-    try {
-      await conn.query(`SET enable_external_file_cache = false`);
-    } catch {
-      /* older DuckDB without the setting */
-    }
+    await conn.query(`SET TimeZone='UTC'`);
+    // DuckDB would keep remote file bytes in memory; the OPFS range cache in the worker serves
+    // that purpose persistently and with ETag checks, so this one is off to spare the wasm heap.
+    await conn.query(`SET enable_external_file_cache = false`);
   })();
   return initPromise;
 }

@@ -278,9 +278,9 @@ node e2e/accessibility.mjs # axe-core (WCAG 2.2 AA) on every page, in both theme
 node e2e/cache.mjs     # permissions, OPFS persistence, SigV4 and STS against a local range server
 ```
 
-The unit tests in `test/` run in Node against the pure modules (with Web Storage and `location` stubbed in `test/setup.ts`); the Playwright suites cover DuckDB and the Chrome build. `.github/workflows/ci.yml` runs the same steps on every push and pull request.
+The unit tests in `test/` run in Node against the pure modules (with Web Storage and `location` stubbed in `test/setup.ts`); those in `test/components/` render the pages with happy-dom and stand-ins for the queries. The Playwright suites cover DuckDB and the Chrome build. `.github/workflows/ci.yml` runs the same steps on every push and pull request.
 
-DuckDB CLI 2.0.0 generates the cache E2E fixtures. The browser uses DuckDB 2.0.1 through DuckDB-Wasm `1.33.1-dev136.0`; its npm version is independent of the engine version, and DuckDB-Wasm has no stable npm release for DuckDB 2.0 yet ([upstream issue #2334](https://github.com/duckdb/duckdb-wasm/issues/2334)). `scripts/prepare-duckdb.mjs` pins the DuckDB extensions of that engine version by sha256; change its version and hashes together with `@duckdb/duckdb-wasm`. The cache E2E suite verifies Parquet compatibility between the CLI and the browser directly. TypeScript stays on 6.0.3 until `typescript-eslint` supports TypeScript 7.
+DuckDB CLI 2.0.0 generates the cache E2E fixtures. The browser uses DuckDB 2.0.1 through DuckDB-Wasm `1.33.1-dev136.0`; its npm version is independent of the engine version, and DuckDB-Wasm has no stable npm release for DuckDB 2.0 yet ([upstream issue #2334](https://github.com/duckdb/duckdb-wasm/issues/2334)). `scripts/prepare-duckdb.mjs` pins the DuckDB extensions of that engine version by sha256; change its version and hashes together with `@duckdb/duckdb-wasm`. The cache E2E suite verifies Parquet compatibility between the CLI and the browser directly. TypeScript stays on 6.0.3 until `typescript-eslint` supports TypeScript 7. After a change of the engine version, `node scripts/update-duckdb-licenses.mjs v<version>` collects the licenses of what is compiled into it; the build stops until that is done.
 
 `e2e/cache.mjs` needs the `duckdb` CLI to generate fixtures; `SECTIONS=cache-limit,templates node e2e/cache.mjs` runs only the named sections while working on one of them; the S3 sections expect the keys that `s3-static-keys` enters, so the full run is the reference. Both use Playwright's headless Chromium with the built extension loaded and drive the app through `window.__ddv`, hooks that exist only in dev builds and in builds made with `VITE_DDV_DEBUG=1` (`src/debug.ts`); a store build publishes nothing on the page. The tests assert English text, so `e2e/ext-context.mjs` pins the UI language to English before the page loads; set `DDV_LANG=ja` (or another language id) to run `pnpm run screenshots` (after `pnpm run build:e2e`) in that language.
 
@@ -313,7 +313,7 @@ src/urlState.ts, savedViews.ts     URL serialization; saved chart persistence
 src/sources.ts                     source settings, wire format and history
 src/store.ts, errors.ts            store helper behind useSettings / useLang; error text
 src/trust.ts, debug.ts             custom-SQL trust list; test hooks (e2e builds only)
-test/                              vitest unit tests for the pure modules
+test/                              vitest unit tests for the pure modules and the components
 scripts/                           DuckDB and extension bundling, icons, packaging, ALB to Parquet
 docs/                              IAM examples, privacy policy, README images
 e2e/                               Playwright tests and the local range server

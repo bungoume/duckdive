@@ -644,7 +644,7 @@ await section('cache-disabled', async () => {
 await section('cache-limit', async () => {
   // Two copies of the parquet under different URLs. The limit is set between one and two
   // per-query footprints, so the second file's chunks push the first one out (least recently
-  // used). A reload gives each measurement a fresh DuckDB (it keeps read blocks in memory).
+  // used). A reload gives each measurement a fresh DuckDB.
   await openSource();
   await page.evaluate(() => window.__ddv.cacheClear());
   await page.click('.kinds button:has-text("S3 / HTTPS URL")');
@@ -719,10 +719,9 @@ await section('sts-credentials', async () => {
   // temporary credentials; requests must carry the session token. (The browser login itself
   // needs a real identity provider and is not covered here.)
   await openSource();
-  // DuckDB keeps every block it has read in memory for the session, and the static-key queries
-  // above read the whole of logs.parquet (its rows are in random time order, so no row group can
-  // be skipped). The session token can only be observed on a file DuckDB has not seen: yesterday's
-  // partition copy.
+  // The static-key queries above read the whole of logs.parquet (its rows are in random time order,
+  // so no row group can be skipped), and it is in the range cache now. The session token is
+  // observed on a file that has not been read yet: yesterday's partition copy.
   const stsFile = `s3://bucket/AWSLogs/123456789012/parquet/ap-northeast-1/${dayPath(yesterday)}/part-${dayPath(yesterday).replace(/\//g, '')}.parquet`;
   await page.fill('.source-page textarea', stsFile);
   await page.selectOption('.source-page .field-row:has-text("Authentication") select', 'oidc');
