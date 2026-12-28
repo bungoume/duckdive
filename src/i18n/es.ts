@@ -532,6 +532,7 @@ export const es: Messages = {
   'tp.invalid': 'Intervalo no válido. Introduzca fechas válidas con el inicio anterior o igual al final.',
   'tp.quick': 'Selección rápida',
   'tp.last': 'Últimos',
+  'tp.unit': 'Unidad',
   'tp.unit.s': 'segundos',
   'tp.unit.m': 'minutos',
   'tp.unit.h': 'horas',

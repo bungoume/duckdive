@@ -79,21 +79,29 @@ export function FieldSidebar(props: {
       <div
         class={'field-item' + (isSel ? ' selected' : '')}
         key={f.name}
-        role="button"
-        tabIndex={0}
-        aria-expanded={open === f.name}
         draggable={true}
         onDragStart={(e) => e.dataTransfer?.setData('text/field', f.name)}
         onClick={(e) => toggleDetails(f, e.currentTarget)}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            toggleDetails(f, e.currentTarget);
-          } else if (e.key === 'Escape' && open === f.name) setOpen(null);
+          if (e.key !== 'Escape' || open !== f.name) return;
+          setOpen(null);
+          e.currentTarget.querySelector<HTMLElement>('.name')?.focus();
         }}
       >
         {showTypes && <FieldIcon kind={f.kind} />}
-        <span class="name" title={`${f.name} (${f.duckType})`}>
+        {/* not a <button>: Firefox does not start dragging the row from one */}
+        <span
+          class="name"
+          title={`${f.name} (${f.duckType})`}
+          role="button"
+          tabIndex={0}
+          aria-expanded={open === f.name}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            e.preventDefault();
+            e.currentTarget.click(); // handled by the row
+          }}
+        >
           {f.name}
         </span>
         {props.onToggleColumn && f.kind !== 'object' && (
@@ -112,12 +120,6 @@ export function FieldSidebar(props: {
             class="field-details"
             style={anchor ? { left: `${anchor.left}px`, top: `${anchor.top}px` } : undefined}
             onClick={(e) => e.stopPropagation()}
-            onKeyDown={(e) => {
-              // the row above treats Enter and Space as "open / close me" and calls preventDefault
-              // on them, which kept every button in here from ever being pressed by keyboard
-              e.stopPropagation();
-              if (e.key === 'Escape') setOpen(null);
-            }}
           >
             <div class="row" style="justify-content:space-between;margin-bottom:6px">
               <b class="mono" style="font-size:12px">

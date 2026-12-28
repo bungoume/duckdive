@@ -517,6 +517,7 @@ export const zh_CN: Messages = {
   'tp.invalid': '时间范围无效。请输入有效日期，开始时间不能晚于结束时间。',
   'tp.quick': '快速选择',
   'tp.last': '最近',
+  'tp.unit': '单位',
   'tp.unit.s': '秒',
   'tp.unit.m': '分钟',
   'tp.unit.h': '小时',

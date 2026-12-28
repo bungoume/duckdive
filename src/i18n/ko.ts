@@ -528,6 +528,7 @@ export const ko: Messages = {
   'tp.invalid': '잘못된 시간 범위입니다. 시작이 종료보다 늦지 않도록 유효한 날짜를 입력하세요.',
   'tp.quick': '빠른 선택',
   'tp.last': '최근',
+  'tp.unit': '단위',
   'tp.unit.s': '초',
   'tp.unit.m': '분',
   'tp.unit.h': '시간',

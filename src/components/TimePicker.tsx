@@ -72,9 +72,16 @@ export function TimePicker(props: { range: TimeRange; onChange: (r: TimeRange) =
               min={1}
               value={n}
               style="width:80px"
+              aria-label={t('tp.last')}
               onInput={(e) => setN(Number(e.currentTarget.value))}
             />
-            <select class="input" style="width:120px" value={unit} onChange={(e) => setUnit(e.currentTarget.value)}>
+            <select
+              class="input"
+              style="width:120px"
+              aria-label={t('tp.unit')}
+              value={unit}
+              onChange={(e) => setUnit(e.currentTarget.value)}
+            >
               <option value="s">{t('tp.unit.s')}</option>
               <option value="m">{t('tp.unit.m')}</option>
               <option value="h">{t('tp.unit.h')}</option>

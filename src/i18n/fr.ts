@@ -539,6 +539,7 @@ export const fr: Messages = {
   'tp.invalid': 'Période invalide. Saisissez des dates valides, avec un début antérieur ou égal à la fin.',
   'tp.quick': 'Sélection rapide',
   'tp.last': 'Dernières',
+  'tp.unit': 'Unité',
   'tp.unit.s': 'secondes',
   'tp.unit.m': 'minutes',
   'tp.unit.h': 'heures',

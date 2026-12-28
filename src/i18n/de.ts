@@ -531,6 +531,7 @@ export const de: Messages = {
   'tp.invalid': 'Ungültiger Zeitraum. Geben Sie gültige Daten ein, wobei der Beginn vor oder gleich dem Ende liegt.',
   'tp.quick': 'Schnellauswahl',
   'tp.last': 'Letzte',
+  'tp.unit': 'Einheit',
   'tp.unit.s': 'Sekunden',
   'tp.unit.m': 'Minuten',
   'tp.unit.h': 'Stunden',

@@ -1,5 +1,6 @@
 :root {
   --k-primary: #0b64dd;
+  --k-on-primary: #ffffff;
   --k-primary-dark: #07429a;
   --k-info-text: #07429a;
   --k-accent: #f04e98;
@@ -44,8 +45,9 @@
 /* dark: chosen on the Settings page, or the system preference when nothing is chosen */
 :root[data-theme='dark'],
 :root:not([data-theme='light']):not([data-theme='dark']).system-dark {
-  --k-primary: #4c8dff;
-  --k-primary-dark: #3b78e0;
+  --k-primary: #6ea3ff;
+  --k-primary-dark: #4c8dff;
+  --k-on-primary: #0d1420;
   --k-info-text: #b8d0ff;
   --k-danger: #ff8a80;
   --k-text: #e6e8ee;
@@ -120,7 +122,7 @@ code, .mono { font-family: var(--k-mono); font-size: 12px; }
 .querybar .lang:hover { color: var(--k-primary); }
 .btn { border: 1px solid var(--k-border); background: var(--k-panel); border-radius: var(--k-radius); padding: 6px 12px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .btn:hover { background: var(--k-hover); }
-.btn.primary { background: var(--k-primary); color: #fff; border-color: var(--k-primary); }
+.btn.primary { background: var(--k-primary); color: var(--k-on-primary); border-color: var(--k-primary); }
 .btn.primary:hover { background: var(--k-primary-dark); }
 .btn.small { padding: 3px 8px; font-size: 12px; }
 .btn.ghost { border-color: transparent; background: transparent; }
@@ -194,11 +196,11 @@ button:focus-visible, [role='button']:focus-visible, .input:focus-visible, selec
 .sidebar .search input { width: 100%; border: 1px solid var(--k-border); border-radius: 4px; padding: 6px 8px; }
 .sidebar .list { overflow: auto; flex: 1; padding: 4px 0; }
 .sidebar .group { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--k-text-subdued); padding: 8px 12px 4px; display: flex; justify-content: space-between; }
-.field-item { display: flex; align-items: center; gap: 6px; padding: 3px 8px 3px 12px; cursor: pointer; font-size: 13px; position: relative; }
+.field-item { display: flex; align-items: center; gap: 6px; padding: 1px 8px 1px 12px; cursor: pointer; font-size: 13px; position: relative; }
 .field-item:hover { background: var(--k-hover); }
-.field-item .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.field-item .act { visibility: hidden; border: 0; background: var(--k-primary); color: #fff; border-radius: 3px; font-size: 11px; padding: 1px 6px; }
-.field-item:hover .act, .field-item:focus-visible .act, .field-item:focus-within .act { visibility: visible; }
+.field-item .name { flex: 1; line-height: 24px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.field-item .act { visibility: hidden; border: 0; background: var(--k-primary); color: var(--k-on-primary); border-radius: 3px; font-size: 11px; padding: 1px 6px; min-width: 24px; height: 24px; }
+.field-item:hover .act, .field-item:focus-within .act { visibility: visible; }
 .field-item.selected .act { background: var(--k-danger); }
 .ficon { width: 18px; height: 18px; border-radius: 3px; display: inline-grid; place-items: center; font-size: 10px; font-weight: 700; flex: none; color: #fff; }
 .ficon.kind-string { background: #54b399; }
@@ -215,7 +217,7 @@ button:focus-visible, [role='button']:focus-visible, .input:focus-visible, selec
 .topval .bar { height: 4px; background: var(--k-border-light); border-radius: 2px; margin-top: 2px; overflow: hidden; }
 .topval .bar > div { height: 100%; background: var(--k-primary); }
 .topval .v { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.topval .pm button { border: 1px solid var(--k-border); background: var(--k-panel); border-radius: 3px; width: 20px; height: 20px; padding: 0; font-size: 12px; line-height: 1; margin-left: 2px; }
+.topval .pm button { border: 1px solid var(--k-border); background: var(--k-panel); border-radius: 3px; width: 24px; height: 24px; padding: 0; font-size: 12px; line-height: 1; margin-left: 2px; }
 .topval .pm button:hover { background: var(--k-hover); color: var(--k-primary); }
 
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; overflow: auto; }

@@ -530,6 +530,7 @@ export const en = {
   'tp.invalid': 'Invalid time range. Enter valid dates with the start at or before the end.',
   'tp.quick': 'Quick select',
   'tp.last': 'Last',
+  'tp.unit': 'Unit',
   'tp.unit.s': 'seconds',
   'tp.unit.m': 'minutes',
   'tp.unit.h': 'hours',

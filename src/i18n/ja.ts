@@ -529,6 +529,7 @@ export const ja: Messages = {
   'tp.invalid': '時間範囲が不正です。開始日時が終了日時以前になるよう、有効な日時を入力してください。',
   'tp.quick': 'クイック選択',
   'tp.last': '直近',
+  'tp.unit': '単位',
   'tp.unit.s': '秒',
   'tp.unit.m': '分',
   'tp.unit.h': '時間',

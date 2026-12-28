@@ -136,6 +136,7 @@ export function DataSource(props: {
                 <select
                   class="input"
                   style="max-width:320px"
+                  aria-label={t('ds.template')}
                   value={pendingTemplate?.id ?? templateId}
                   onChange={(e) => chooseTemplate(e.currentTarget.value)}
                 >

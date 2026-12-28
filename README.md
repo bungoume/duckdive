@@ -274,6 +274,7 @@ pnpm run test:coverage # the same with a coverage report (coverage/index.html)
 pnpm run lint          # eslint + prettier --check   (pnpm run format rewrites)
 pnpm run build:e2e     # the e2e build alone (VITE_DDV_DEBUG=1, http://localhost/* allowed)
 node e2e/smoke.mjs     # Discover and Visualize on the demo dataset
+node e2e/accessibility.mjs # axe-core (WCAG 2.2 AA) on every page, in both themes
 node e2e/cache.mjs     # permissions, OPFS persistence, SigV4 and STS against a local range server
 ```
 

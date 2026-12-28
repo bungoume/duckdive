@@ -78,6 +78,8 @@ function DropZone(props: { onDrop: (name: string) => void; children: preact.Comp
 
 function FieldSelect(props: {
   id?: string;
+  /** accessible name where no <label> points at the select */
+  label?: string;
   fields: Field[];
   value: string | null;
   onChange: (v: string | null) => void;
@@ -87,6 +89,7 @@ function FieldSelect(props: {
   return (
     <select
       id={props.id}
+      aria-label={props.label}
       class="input"
       value={props.value ?? ''}
       onChange={(e) => props.onChange(e.currentTarget.value || null)}
@@ -499,6 +502,7 @@ export function Visualize(props: {
                       <div class="row">
                         <select
                           class="input"
+                          aria-label={t('vis.function')}
                           value={m.agg}
                           onChange={(e) => setMetric(m.id, { agg: e.currentTarget.value as MetricAgg })}
                         >
@@ -508,6 +512,7 @@ export function Visualize(props: {
                         </select>
                         {agg.needsField && (
                           <FieldSelect
+                            label={t('common.field')}
                             fields={fields}
                             value={m.field}
                             onChange={(v) => setMetric(m.id, { field: v })}
@@ -559,7 +564,12 @@ export function Visualize(props: {
                   <span class="sub">{t('vis.topValues')}</span>
                 </span>
               </DropZone>
-              <FieldSelect fields={fields} value={vis.breakdown.field} onChange={(v) => setBreakdown({ field: v })} />
+              <FieldSelect
+                label={t('vis.breakdown')}
+                fields={fields}
+                value={vis.breakdown.field}
+                onChange={(v) => setBreakdown({ field: v })}
+              />
               {vis.breakdown.field && (
                 <div class="row">
                   <FormField label={t('vis.numValues')} class="grow">

@@ -99,7 +99,7 @@ export function CachePanel() {
               />
               {t('cache.enable')}
             </label>
-            <div class="row">
+            <label class="row">
               <span class="hint">{t('cache.chunkSize')}</span>
               <select
                 class="input"
@@ -111,8 +111,8 @@ export function CachePanel() {
                   <option value={c.v}>{c.l}</option>
                 ))}
               </select>
-            </div>
-            <div class="row">
+            </label>
+            <label class="row">
               <span class="hint">{t('cache.maxBytes')}</span>
               <select
                 class="input"
@@ -126,7 +126,7 @@ export function CachePanel() {
                   </option>
                 ))}
               </select>
-            </div>
+            </label>
           </fieldset>
           <table class="kv mb8">
             <tbody>
