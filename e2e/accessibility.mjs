@@ -5,6 +5,24 @@ import { launchExtension, settled, waitReady } from './ext-context.mjs';
 
 const violations = new Set();
 
+/** High contrast replaces backgrounds: what is drawn with nothing else has to stay visible. */
+async function checkHighContrast(page, theme) {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.locator('.field-item', { hasText: 'http.bytes' }).click();
+  await page.locator('.dist div').first().waitFor();
+  for (const selector of ['.dist div', '.topval .bar > div', '.header nav button.active']) {
+    const visible = await page
+      .locator(selector)
+      .first()
+      .evaluate((el) => getComputedStyle(el).backgroundColor !== getComputedStyle(document.body).backgroundColor);
+    console.log(`${visible ? 'ok  ' : 'FAIL'} ${theme}, high contrast: ${selector}`);
+    if (!visible) violations.add(`high contrast: ${selector} has the colour of the page`);
+  }
+  await page.waitForTimeout(100); // Preact registers the Escape listener after the next frame
+  await page.locator('.field-item .name', { hasText: 'http.bytes' }).press('Escape');
+  await page.emulateMedia({ forcedColors: 'none' });
+}
+
 async function check(theme) {
   const { context, page, appUrl } = await launchExtension();
   const scan = async (name) => {
@@ -42,6 +60,7 @@ async function check(theme) {
     await scanOpened('add filter', '.filterbar .add');
     await scanOpened('query help', '.querybar .lang');
     await scanOpened('field details', '.field-item');
+    await checkHighContrast(page, theme);
     await page.locator('table.docs td.expand button').first().click();
     await scan('expanded document');
     for (const name of ['Visualize', 'Dashboard', 'Settings']) {

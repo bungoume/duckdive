@@ -486,5 +486,12 @@ kbd { font-family: var(--k-mono); font-size: 11px; border: 1px solid var(--k-bor
   .topbar .row { flex-wrap: wrap; }
 }
 
+/* High contrast: the system replaces every background, and with it bars and selected buttons that
+   are nothing but one. Its own colours are left alone. */
+@media (forced-colors: active) {
+  .dist div, .topval .bar > div, .dot { background: CanvasText; }
+  :is(.header nav, .kinds, .chart-types) button.active { background: Highlight; color: HighlightText; }
+}
+
 /* The colour of the dot and the text next to it already say that something is running. */
 @media (prefers-reduced-motion: reduce) { .dot.busy, .spinner, .loading-bar { animation: none; } }
