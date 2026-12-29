@@ -16,7 +16,7 @@
   "engines": {
     "node": ">=26"
   },
-  "packageManager": "pnpm@12.15.0+sha512.b3951d6d6ff4a9f13dc7cf56cd28d2b8eb37dbcc9c68e52e1e1191873ea9f82a017287ab50baadc5ccc494f036c67c0e47eb13608c2fa36f47711b61ea128e61",
+  "packageManager": "pnpm@12.31.0+sha512.90cdfee8c65ef9820815252693b0ca14d16bb15283fb5729d82b37dc33c46f69a0dc2539c0cca8a7f737a5a1e20a351d630611ce0809504f824daa7e36f4b9d0",
   "scripts": {
     "prepare:assets": "node scripts/prepare-duckdb.mjs && node scripts/third-party-licenses.mjs",
     "icons": "node scripts/make-icons.mjs",
@@ -28,40 +28,42 @@
     "dev:firefox": "pnpm run prepare:assets && VITE_DDV_DEBUG=1 DDV_BROWSER=firefox vite build --watch",
     "dev:edge": "pnpm run prepare:assets && VITE_DDV_DEBUG=1 DDV_BROWSER=edge vite build --watch",
     "build:e2e": "VITE_DDV_DEBUG=1 DDV_EXTRA_HOSTS=\"http://localhost/*\" pnpm run build:chrome",
+    "build:e2e:firefox": "VITE_DDV_DEBUG=1 pnpm run build:firefox",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0 && prettier --check .",
     "format": "prettier --write .",
     "pack": "pnpm run build && node scripts/pack.mjs",
     "test:unit": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "node e2e/sql-page.mjs && node e2e/search.mjs && node e2e/smoke.mjs && node e2e/comparison.mjs && node e2e/log-diff.mjs && node e2e/alb-analysis.mjs && node e2e/cloudfront-analysis.mjs && node e2e/vpc-flow-analysis.mjs && node e2e/cloudtrail-analysis.mjs && node e2e/source-regressions.mjs && node e2e/calendar-buckets.mjs",
+    "test:e2e": "node e2e/sql-page.mjs && node e2e/search.mjs && node e2e/smoke.mjs && node e2e/accessibility.mjs && node e2e/comparison.mjs && node e2e/log-diff.mjs && node e2e/alb-analysis.mjs && node e2e/cloudfront-analysis.mjs && node e2e/vpc-flow-analysis.mjs && node e2e/cloudtrail-analysis.mjs && node e2e/source-regressions.mjs && node e2e/calendar-buckets.mjs",
     "test:cache": "node e2e/cache.mjs",
-    "diagnose:gzip": "DDV_GZIP_DIAGNOSTIC=1 SECTIONS=gzip-compatibility node e2e/cache.mjs",
     "screenshots": "node e2e/screenshots.mjs",
     "test": "pnpm run typecheck && pnpm run lint && pnpm run test:unit",
     "test:all": "pnpm run test && pnpm run build:e2e && pnpm run test:e2e && pnpm run test:cache"
   },
   "dependencies": {
-    "@duckdb/duckdb-wasm": "1.33.1-dev65.0",
-    "@observablehq/plot": "0.6.17",
-    "pako": "3.0.2",
-    "preact": "11.0.1"
+    "@duckdb/duckdb-wasm": "1.33.1-dev136.0",
+    "@observablehq/plot": "0.6.19",
+    "pako": "3.0.3",
+    "preact": "11.3.0"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@preact/preset-vite": "2.10.6",
-    "@types/chrome": "0.3.6",
-    "@types/node": "26.6.5",
-    "@vitest/coverage-v8": "5.0.5",
-    "eslint": "10.13.0",
+    "@types/chrome": "0.3.10",
+    "@types/node": "26.6.12",
+    "@vitest/coverage-v8": "5.1.2",
+    "axe-core": "4.14.1",
+    "eslint": "10.17.0",
     "eslint-plugin-react-hooks": "7.1.1",
-    "globals": "17.13.0",
-    "playwright": "1.64.1",
-    "prettier": "3.9.10",
+    "globals": "17.15.1",
+    "happy-dom": "21.0.4",
+    "playwright": "1.66.1",
+    "prettier": "3.10.3",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.72.0",
-    "vite": "8.3.5",
-    "vitest": "5.0.5"
+    "typescript-eslint": "8.77.0",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
   },
   "prettier": {
     "printWidth": 120,

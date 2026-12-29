@@ -1,6 +1,7 @@
 // User preferences that are not tied to a data source (Settings page). Kept in localStorage;
 // `useSettings()` re-renders a component when they change, `getSettings()` reads them anywhere.
 
+import { saveLocal } from './localStore';
 import { createStore, useStore } from './store';
 
 export interface QuickRange {
@@ -115,13 +116,15 @@ const store = createStore<AppSettings>(load());
 
 export const getSettings = store.get;
 
+// Another tab changed them (key is null when it cleared everything): follow, so that the next
+// change made here does not write the old values back.
+globalThis.addEventListener?.('storage', (e: StorageEvent) => {
+  if (e.key === LS_SETTINGS || e.key === null) store.set(load());
+});
+
 export function updateSettings(patch: Partial<AppSettings>) {
   const next = sanitize({ ...store.get(), ...patch });
-  try {
-    localStorage.setItem(LS_SETTINGS, JSON.stringify(next));
-  } catch {
-    /* ignore */
-  }
+  saveLocal(LS_SETTINGS, JSON.stringify(next));
   store.set(next);
 }
 

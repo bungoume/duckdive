@@ -31,6 +31,8 @@ export const ko: Messages = {
   'app.error.timeout': '{what}이(가) {seconds}초 내에 응답하지 않았습니다',
   'app.crashed': '문제가 발생했습니다: {error}',
   'app.reload': '다시 로드',
+  'app.saveFailed':
+    '변경 사항을 이 브라우저에 저장하지 못했습니다(저장 공간이 가득 찼을 수 있습니다). 다시 로드하면 사라집니다.',
   'app.creds.refreshFailed':
     '임시 AWS 자격 증명을 갱신하지 못했습니다: {error}. 만료되면 쿼리가 실패합니다. 데이터 소스 페이지에서 다시 로그인하세요.',
   'app.large.files': '{n}개 파일',
@@ -80,6 +82,7 @@ export const ko: Messages = {
   'settings.backup.restore': '백업에서 복원…',
   'settings.backup.restored': '{n}개 항목을 복원했습니다. 다시 불러옵니다…',
   'settings.backup.invalid': 'Duckdive 백업이 아닙니다: {error}',
+  'settings.backup.failed': '백업을 저장할 수 없어 아무것도 복원하지 않았습니다: {error}',
   'settings.error.json': '잘못된 JSON: {error}',
   'settings.error.tz': '알 수 없는 시간대: {value}',
   'settings.error.scaled': '각 항목은 [ISO 8601 기간, 패턴] 형식이어야 합니다(예: ["PT1H", "MM-DD HH:mm"])',
@@ -88,6 +91,7 @@ export const ko: Messages = {
 
   // ---- common ----
   'common.cancel': '취소',
+  'common.close': '닫기',
   'common.save': '저장',
   'common.delete': '삭제',
   'common.remove': '제거',
@@ -271,6 +275,8 @@ export const ko: Messages = {
   'exp.rows': '행 수(최대)',
   'exp.hint.columns': '시간 열과 선택한 열을 테이블과 같은 순서로 내보냅니다.',
   'exp.hint.all': '소스의 모든 열을 테이블과 같은 순서로 내보냅니다. 열을 추가하면 그 열만 내보냅니다.',
+  'exp.hint.csv':
+    '= + - @ 로 시작하는 로그 값은 스프레드시트에서 CSV를 열 때 수식으로 실행될 수 있습니다. 해당 열은 텍스트로 가져오세요.',
   'exp.download': '다운로드',
   'exp.running': '내보내는 중…',
 
@@ -284,6 +290,7 @@ export const ko: Messages = {
   'share.hintNoSource': '로컬 파일은 링크에 담을 수 없습니다. 받는 사람이 직접 선택해야 합니다.',
 
   // ---- SQL page ----
+  'sql.statement': 'SQL 문',
   'sql.run': '실행',
   'sql.running': '실행 중…',
   'sql.currentSearch': '현재 검색 조건',
@@ -297,6 +304,7 @@ export const ko: Messages = {
   'sql.previewLimit': '미리보기는 10,000행 또는 16 MB로 제한됩니다. LIMIT를 추가하거나 전체 결과를 다운로드하세요.',
   'sql.rows': '{n}행 · {ms} ms',
   'sql.showAll': '전체 {n}행 표시',
+  'sql.truncated': '처음 {n}행만 표시합니다. 다운로드한 파일에는 모든 행이 포함됩니다.',
 
   // ---- dashboard ----
   'dash.hint':
@@ -530,6 +538,7 @@ export const ko: Messages = {
   'tp.invalid': '잘못된 시간 범위입니다. 시작이 종료보다 늦지 않도록 유효한 날짜를 입력하세요.',
   'tp.quick': '빠른 선택',
   'tp.last': '최근',
+  'tp.unit': '단위',
   'tp.unit.s': '초',
   'tp.unit.m': '분',
   'tp.unit.h': '시간',

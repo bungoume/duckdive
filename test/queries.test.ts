@@ -29,6 +29,23 @@ describe('document source decoding', () => {
   });
 });
 
+describe('numbers a double cannot hold', () => {
+  it('keep their digits, and only those become text', () => {
+    const plan = buildDocsQuery('TRUE', null, [], [], [], 10, 0);
+    const raw =
+      '{"id":1234567890123456789,"in":{"ids":[-9007199254740993,7]},"price":1234567890123456.78,"n":9007199254740991,"x":0.30000000000000004,"e":1e20,"s":"12345678901234567890"}';
+    expect(plan.read([{ __ts: null, __src: raw }]).docs[0].source).toEqual({
+      id: '1234567890123456789',
+      in: { ids: ['-9007199254740993', 7] },
+      price: '1234567890123456.78',
+      n: 9007199254740991,
+      x: 0.30000000000000004,
+      e: 1e20,
+      s: '12345678901234567890',
+    });
+  });
+});
+
 describe('metricPlan', () => {
   it('counts without reading a column', () => {
     expect(metricPlan(m({ agg: 'count' }), fields).input).toBeNull();

@@ -31,6 +31,8 @@ export const es: Messages = {
   'app.error.timeout': '{what} no respondió en {seconds} s',
   'app.crashed': 'Algo salió mal: {error}',
   'app.reload': 'Recargar',
+  'app.saveFailed':
+    'No se pudieron guardar los cambios en este navegador (es posible que su almacenamiento esté lleno); se perderán al recargar.',
   'app.creds.refreshFailed':
     'No se pudieron renovar las credenciales temporales de AWS: {error}. Las consultas fallarán cuando caduquen; vuelva a iniciar sesión en la página Origen de datos.',
   'app.large.files': '{n} archivos',
@@ -80,6 +82,7 @@ export const es: Messages = {
   'settings.backup.restore': 'Restaurar desde una copia…',
   'settings.backup.restored': '{n} entradas restauradas; recargando…',
   'settings.backup.invalid': 'No es una copia de Duckdive: {error}',
+  'settings.backup.failed': 'No se restauró nada porque no se pudo guardar la copia de seguridad: {error}',
   'settings.error.json': 'JSON no válido: {error}',
   'settings.error.tz': 'Zona horaria desconocida: {value}',
   'settings.error.scaled': 'Cada entrada debe ser [duración ISO 8601, patrón], p. ej. ["PT1H", "MM-DD HH:mm"]',
@@ -88,6 +91,7 @@ export const es: Messages = {
 
   // ---- common ----
   'common.cancel': 'Cancelar',
+  'common.close': 'Cerrar',
   'common.save': 'Guardar',
   'common.delete': 'Eliminar',
   'common.remove': 'Quitar',
@@ -272,6 +276,8 @@ export const es: Messages = {
   'exp.rows': 'Filas (como máximo)',
   'exp.hint.columns': 'La columna de tiempo y las columnas seleccionadas, ordenadas como la tabla.',
   'exp.hint.all': 'Todas las columnas del origen, ordenadas como la tabla. Añada columnas para exportar solo esas.',
+  'exp.hint.csv':
+    'Un valor del registro que empieza por = + - o @ puede ejecutarse como fórmula al abrir el CSV en una hoja de cálculo. Importe esas columnas como texto.',
   'exp.download': 'Descargar',
   'exp.running': 'Exportando…',
 
@@ -285,6 +291,7 @@ export const es: Messages = {
   'share.hintNoSource': 'Los archivos locales no pueden viajar en un enlace; el destinatario debe elegirlos.',
 
   // ---- SQL page ----
+  'sql.statement': 'Sentencia SQL',
   'sql.run': 'Ejecutar',
   'sql.running': 'Ejecutando…',
   'sql.currentSearch': 'Búsqueda actual',
@@ -298,6 +305,7 @@ export const es: Messages = {
   'sql.previewLimit': 'Vista previa limitada a 10.000 filas o 16 MB. Añade LIMIT o descarga el resultado completo.',
   'sql.rows': '{n} filas · {ms} ms',
   'sql.showAll': 'Mostrar las {n} filas',
+  'sql.truncated': 'Solo se muestran las primeras {n} filas. La descarga contiene todas las filas.',
 
   // ---- dashboard ----
   'dash.hint':
@@ -534,6 +542,7 @@ export const es: Messages = {
   'tp.invalid': 'Intervalo no válido. Introduzca fechas válidas con el inicio anterior o igual al final.',
   'tp.quick': 'Selección rápida',
   'tp.last': 'Últimos',
+  'tp.unit': 'Unidad',
   'tp.unit.s': 'segundos',
   'tp.unit.m': 'minutos',
   'tp.unit.h': 'horas',

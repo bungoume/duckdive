@@ -31,6 +31,8 @@ export const ja: Messages = {
   'app.error.timeout': '{what} が {seconds} 秒以内に応答しませんでした',
   'app.crashed': '問題が発生しました: {error}',
   'app.reload': '再読み込み',
+  'app.saveFailed':
+    '変更をこのブラウザーに保存できませんでした(保存領域が一杯の可能性があります)。再読み込みすると失われます。',
   'app.creds.refreshFailed':
     '一時的な AWS 認証情報を更新できませんでした: {error}。期限が切れるとクエリが失敗します。Data source ページでもう一度サインインしてください。',
   'app.large.files': '{n} ファイル',
@@ -79,6 +81,7 @@ export const ja: Messages = {
   'settings.backup.restore': 'バックアップから復元…',
   'settings.backup.restored': '{n} 件を復元しました。再読み込みします…',
   'settings.backup.invalid': 'Duckdive のバックアップではありません: {error}',
+  'settings.backup.failed': 'バックアップを保存できなかったため、何も復元していません: {error}',
   'settings.error.json': 'JSON が不正です: {error}',
   'settings.error.tz': '不明なタイムゾーン: {value}',
   'settings.error.scaled': '各要素は [ISO 8601 の期間, パターン] の形式にしてください(例: ["PT1H", "MM-DD HH:mm"])',
@@ -87,6 +90,7 @@ export const ja: Messages = {
 
   // ---- common ----
   'common.cancel': 'キャンセル',
+  'common.close': '閉じる',
   'common.save': '保存',
   'common.delete': '削除',
   'common.remove': '削除',
@@ -271,6 +275,8 @@ export const ja: Messages = {
   'exp.rows': '行数(上限)',
   'exp.hint.columns': '時間列と選択した列を、テーブルと同じ順序で書き出します。',
   'exp.hint.all': 'ソースの全列を、テーブルと同じ順序で書き出します。列を追加するとその列だけになります。',
+  'exp.hint.csv':
+    '= + - @ で始まるログの値は、表計算ソフトでCSVを開くと数式として実行されることがあります。該当する列は文字列として取り込んでください。',
   'exp.download': 'ダウンロード',
   'exp.running': 'エクスポート中…',
 
@@ -284,6 +290,7 @@ export const ja: Messages = {
   'share.hintNoSource': 'ローカルファイルはリンクに含められません。受け取った人が自分で選択する必要があります。',
 
   // ---- SQL page ----
+  'sql.statement': 'SQL 文',
   'sql.run': '実行',
   'sql.running': '実行中…',
   'sql.currentSearch': '現在の検索条件',
@@ -297,6 +304,7 @@ export const ja: Messages = {
   'sql.previewLimit': 'プレビューは10,000行または16 MBまでです。LIMITを追加するか、全件をダウンロードしてください。',
   'sql.rows': '{n} 行 · {ms} ms',
   'sql.showAll': '全 {n} 行を表示',
+  'sql.truncated': '先頭の {n} 行だけを表示しています。ダウンロードにはすべての行が含まれます。',
 
   // ---- dashboard ----
   'dash.hint':
@@ -531,6 +539,7 @@ export const ja: Messages = {
   'tp.invalid': '時間範囲が不正です。開始日時が終了日時以前になるよう、有効な日時を入力してください。',
   'tp.quick': 'クイック選択',
   'tp.last': '直近',
+  'tp.unit': '単位',
   'tp.unit.s': '秒',
   'tp.unit.m': '分',
   'tp.unit.h': '時間',

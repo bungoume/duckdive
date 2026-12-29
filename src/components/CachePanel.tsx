@@ -77,8 +77,16 @@ export function CachePanel() {
     <div class="card">
       <h2>{t('cache.title')}</h2>
       <p class="hint">{t('cache.intro')}</p>
-      {err && <div class="alert error">{err}</div>}
-      {opfsError && <div class="alert error">{t('cache.opfsDisabled', { error: opfsError })}</div>}
+      {err && (
+        <div role="alert" class="alert error">
+          {err}
+        </div>
+      )}
+      {opfsError && (
+        <div role="alert" class="alert error">
+          {t('cache.opfsDisabled', { error: opfsError })}
+        </div>
+      )}
       {readOnly && <div class="alert info cache-readonly">{t('cache.readOnly')}</div>}
       {config && (
         <>
@@ -91,7 +99,7 @@ export function CachePanel() {
               />
               {t('cache.enable')}
             </label>
-            <div class="row">
+            <label class="row">
               <span class="hint">{t('cache.chunkSize')}</span>
               <select
                 class="input"
@@ -103,8 +111,8 @@ export function CachePanel() {
                   <option value={c.v}>{c.l}</option>
                 ))}
               </select>
-            </div>
-            <div class="row">
+            </label>
+            <label class="row">
               <span class="hint">{t('cache.maxBytes')}</span>
               <select
                 class="input"
@@ -118,7 +126,7 @@ export function CachePanel() {
                   </option>
                 ))}
               </select>
-            </div>
+            </label>
           </fieldset>
           <table class="kv mb8">
             <tbody>

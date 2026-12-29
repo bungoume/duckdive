@@ -1,7 +1,7 @@
 import { type FormatDef } from './types';
 import { fn, readJson, readLines } from './shared';
 
-const LTSV_EXPR = `to_json(map_from_entries(list_transform(string_split(line, chr(9)), x -> struct_pack(key := split_part(x, ':', 1), value := x[length(split_part(x, ':', 1)) + 2:]))))`;
+const LTSV_EXPR = `to_json(map_from_entries(list_transform(string_split(line, chr(9)), lambda x: struct_pack(key := split_part(x, ':', 1), value := x[length(split_part(x, ':', 1)) + 2:]))))`;
 
 export const parquetFormat: FormatDef = { id: 'parquet', reader: (l, f) => `read_parquet(${l}${fn(f)})` };
 

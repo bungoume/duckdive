@@ -38,16 +38,12 @@ export function cacheKey(url: string): string {
   return u.toString();
 }
 
-/** OPFS file name for a cached DuckDB extension (FNV-1a, two 32-bit lanes). */
-export function hashName(s: string): string {
-  let h1 = 0x811c9dc5;
-  let h2 = 0x01000193;
-  for (let i = 0; i < s.length; i++) {
-    const c = s.charCodeAt(i);
-    h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
-    h2 = Math.imul(h2 ^ c, 0x811c9dc5) >>> 0;
+export function originOf(url: string): string {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return '(invalid URL)';
   }
-  return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
 }
 
 /** An http(s) URL on another origin: data DuckDB reads remotely, as opposed to the app's own files. */
@@ -60,9 +56,14 @@ export function isDataUrl(url: string, ownOrigin: string): boolean {
   }
 }
 
-export function isExtensionUrl(url: string): boolean {
+/**
+ * Whether DuckDB may request `url`: the app's own files, or something under a prefix of the
+ * connected source. The URL is compared after parsing, so `..` cannot climb out of a prefix.
+ */
+export function isAllowedUrl(url: string, ownOrigin: string, prefixes: string[]): boolean {
   try {
-    return /\.duckdb_extension\.wasm$/.test(new URL(url).pathname);
+    const { href } = new URL(url);
+    return [`${ownOrigin}/`, ...prefixes].some((prefix) => href.startsWith(prefix));
   } catch {
     return false;
   }

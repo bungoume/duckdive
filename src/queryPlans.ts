@@ -52,6 +52,17 @@ export interface Doc {
   cols: Record<string, unknown>;
 }
 
+/**
+ * JSON.parse reviver: a number with more digits than a double holds (a 64-bit ID, a wide DECIMAL)
+ * stays the text it was written as. Rounded, it would show a value the row does not have, and
+ * filtering for that value would find nothing.
+ */
+function keepDigits(_key: string, value: unknown, context?: { source?: string }): unknown {
+  const text = context?.source;
+  if (typeof value !== 'number' || !text || text.replace(/\D/g, '').length <= 15) return value;
+  return String(value) === text ? value : text;
+}
+
 export function buildDocsQuery(
   where: string,
   timeExpr: string | null,
@@ -63,7 +74,8 @@ export function buildDocsQuery(
   timeDir: SortDir = 'desc',
 ): QueryPlan<{ docs: Doc[]; sql: string }> {
   const sel: string[] = [];
-  sel.push(timeExpr ? `epoch_ms(${timeExpr})::DOUBLE AS "__ts"` : `NULL AS "__ts"`);
+  // epoch_ms rounds .1649996 up to .165; the context view looks for the row from this millisecond on
+  sel.push(timeExpr ? `epoch_ms(date_trunc('milliseconds', ${timeExpr}))::DOUBLE AS "__ts"` : `NULL AS "__ts"`);
   sel.push(`to_json(t)::VARCHAR AS "__src"`);
   const colFields = columns.map((c) => findField(fields, c)).filter((f): f is Field => !!f);
   colFields.forEach((f, i) => sel.push(`(${f.expr})::VARCHAR AS "__c${i}"`));
@@ -74,7 +86,7 @@ export function buildDocsQuery(
       const docs = rows.map((row) => {
         let source: Record<string, unknown>;
         try {
-          const parsed: unknown = JSON.parse(String(row.__src));
+          const parsed: unknown = JSON.parse(String(row.__src), keepDigits);
           source =
             parsed && typeof parsed === 'object' && !Array.isArray(parsed)
               ? (parsed as Record<string, unknown>)
@@ -91,7 +103,12 @@ export function buildDocsQuery(
   };
 }
 
-/** ORDER BY of the document table: the chosen sorts, else by time (newest first unless `timeDir` says asc; '' without a time field). */
+/**
+ * ORDER BY of the document table: the chosen sorts, else by time (newest first unless `timeDir`
+ * says asc; '' without a time field). Rows that tie are ordered by a hash of their content:
+ * otherwise DuckDB orders them differently for every LIMIT / OFFSET, and "Load more" would repeat
+ * some rows and never show others.
+ */
 export function docsOrder(
   sort: { field: string; dir: SortDir }[],
   fields: Field[],
@@ -106,7 +123,7 @@ export function docsOrder(
     order.push(`${expr} ${s.dir === 'asc' ? 'ASC' : 'DESC'} NULLS LAST`);
   }
   if (!order.length && timeExpr) order.push(`${timeExpr} ${timeDir === 'asc' ? 'ASC' : 'DESC'} NULLS LAST`);
-  return order.length ? ' ORDER BY ' + order.join(', ') : '';
+  return order.length ? ` ORDER BY ${order.join(', ')}, hash(t)` : '';
 }
 
 /**

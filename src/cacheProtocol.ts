@@ -69,6 +69,8 @@ export interface CacheRequests {
   ping: Record<never, never>;
   stats: Record<never, never>;
   seed: { files: SeedFile[] };
+  /** URL prefixes DuckDB may read from now on, replacing the previous ones */
+  allow: { prefixes: string[] };
   cached: { urls: string[] };
   files: { limit?: number; all?: boolean };
   compact: Record<never, never>;
@@ -80,6 +82,7 @@ export interface CacheResponses {
   ping: { opfsError: string | null; readOnly: boolean };
   stats: { stats: CacheStats; config: CacheConfig; opfsError: string | null; readOnly: boolean };
   seed: { seeded: number };
+  allow: { allowed: number };
   cached: { cached: string[] };
   files: { files: CachedFile[]; summary: CacheSummary };
   compact: { slabSize: number; wasted: number };

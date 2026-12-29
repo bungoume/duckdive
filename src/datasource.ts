@@ -3,7 +3,7 @@ import { t } from './i18n';
 import { cacheSeed } from './cache';
 import { type SeedFile } from './cacheProtocol';
 import { DataProtocol, exec, execAll, getDB, query, type DatabaseAccess } from './duck';
-import { activateSource, type SourceCandidate } from './sourceSession';
+import { activateSource, type SourceAccess, type SourceCandidate } from './sourceSession';
 import { bindFieldSemantics } from './fieldSemantics';
 import { describeError } from './errors';
 import { CancelledError, throwIfAborted } from './net';
@@ -155,6 +155,34 @@ export async function applyS3(cfg: SourceConfig, creds: AwsCredentials | null = 
     (i, e) => new Error(t('src.applyFailed', { key: stmts[i][0], error: describeError(e) }), { cause: e }),
     shouldRun,
   );
+}
+
+/**
+ * URL prefixes that cover `files`: the bucket of an s3:// file, the directory of an https:// one.
+ * Not the whole host, because anybody can have a bucket on a path-style S3 endpoint.
+ */
+export function networkPrefixes(files: string[], s3: SourceConfig['s3']): string[] {
+  const out = new Set<string>();
+  for (const file of files) {
+    const bucket = /^s3:\/\/([^/]+)/.exec(file)?.[1];
+    out.add(bucket ? new URL(`${s3Target(bucket, s3).baseUrl}/`).href : new URL('.', file).href);
+  }
+  return [...out];
+}
+
+/**
+ * What DuckDB may use for `files`: their addresses and nothing else, with credentials only where S3
+ * needs them (those of the previous source are cleared). activateSource applies it together with the
+ * candidate and puts the previous access back when the candidate fails.
+ */
+export function sourceAccess(cfg: SourceConfig, creds: AwsCredentials | null, files: string[]): SourceAccess {
+  const s3 = files.some((file) => file.startsWith('s3://'));
+  return {
+    prefixes: networkPrefixes(files, cfg.s3),
+    settings: s3Settings(s3 ? cfg : { ...cfg, authMode: 'none' }, s3 ? creds : null).map(
+      ([k, v]) => `SET ${k}=${lit(v)}`,
+    ),
+  };
 }
 
 export interface TimeWindow {
@@ -544,10 +572,6 @@ export async function attachSource(
   };
   // Listing/confirmation does not reserve DuckDB; only a ready candidate enters its queue.
   const remote = cfg.kind === 'url' ? await resolveRemote(cfg, creds, range, valueFilters, opts, progress) : null;
-  const settings =
-    cfg.kind === 'url' && sourceUrls(cfg).some((u) => u.startsWith('s3://'))
-      ? s3Settings(cfg, creds).map(([k, v]) => `SET ${k}=${lit(v)}`)
-      : [];
   return activateSource(
     async (candidate) => {
       const view =
@@ -578,7 +602,7 @@ export async function attachSource(
         captures: cfg.kind === 'url' ? capturedColumns(cfg) : [],
       };
     },
-    settings,
+    sourceAccess(cfg, creds, remote?.files ?? []),
     opts.signal,
     opts.onActivated,
   );

@@ -29,10 +29,10 @@ it('shares an in-flight read and cancels only after its last owner leaves', asyn
 
 describe('read ownership', () => {
   it('delivers the shared result to the owner that remains', async () => {
-    let finish!: (value: { rows: []; columns: []; ms: number }) => void;
+    let finish!: (value: { rows: []; columns: []; ms: number; truncated: boolean }) => void;
     const execute = vi.fn(
       (_sql: string, _signal?: AbortSignal) =>
-        new Promise<{ rows: []; columns: []; ms: number }>((resolve) => (finish = resolve)),
+        new Promise<{ rows: []; columns: []; ms: number; truncated: boolean }>((resolve) => (finish = resolve)),
     );
     const read = createQueryExecutor(execute);
     const owner = new AbortController();
@@ -42,7 +42,7 @@ describe('read ownership', () => {
     owner.abort();
     await cancelled;
     expect(execute.mock.calls[0][1]?.aborted).toBe(false);
-    const result = { rows: [] as [], columns: [] as [], ms: 1 };
+    const result = { rows: [] as [], columns: [] as [], ms: 1, truncated: false };
     finish(result);
     await expect(survivor).resolves.toBe(result);
     expect(execute).toHaveBeenCalledOnce();
@@ -70,7 +70,7 @@ describe('read ownership', () => {
   });
 
   it('never shares reads across a source invalidation or after completion', async () => {
-    const execute = vi.fn(async () => ({ rows: [], columns: [], ms: 0 }));
+    const execute = vi.fn(async () => ({ rows: [], columns: [], ms: 0, truncated: false }));
     const read = createQueryExecutor(execute);
     const before = read('SELECT 1');
     invalidateQueries();

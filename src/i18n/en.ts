@@ -33,6 +33,8 @@ export const en = {
   'app.error.timeout': '{what} did not answer within {seconds} s',
   'app.crashed': 'Something went wrong: {error}',
   'app.reload': 'Reload',
+  'app.saveFailed':
+    'Your changes could not be saved in this browser (its storage may be full), so they will be gone after a reload.',
   'app.creds.refreshFailed':
     'The temporary AWS credentials could not be refreshed: {error}. Queries will fail once they expire; sign in again on the Data source page.',
   'app.large.files': '{n} files',
@@ -82,6 +84,7 @@ export const en = {
   'settings.backup.restore': 'Restore from a backup…',
   'settings.backup.restored': '{n} entries restored; reloading…',
   'settings.backup.invalid': 'Not a Duckdive backup: {error}',
+  'settings.backup.failed': 'Nothing was restored, because the backup could not be saved: {error}',
   'settings.error.json': 'Invalid JSON: {error}',
   'settings.error.tz': 'Unknown time zone: {value}',
   'settings.error.scaled': 'Each entry must be [ISO 8601 duration, pattern], e.g. ["PT1H", "MM-DD HH:mm"]',
@@ -90,6 +93,7 @@ export const en = {
 
   // ---- common ----
   'common.cancel': 'Cancel',
+  'common.close': 'Close',
   'common.save': 'Save',
   'common.delete': 'Delete',
   'common.remove': 'Remove',
@@ -273,6 +277,8 @@ export const en = {
   'exp.rows': 'Rows (at most)',
   'exp.hint.columns': 'The time column and the selected columns, sorted like the table.',
   'exp.hint.all': 'Every column of the source, sorted like the table. Add columns to export only those.',
+  'exp.hint.csv':
+    'A log value that starts with = + - or @ can run as a formula when a spreadsheet opens the CSV. Import such columns as text.',
   'exp.download': 'Download',
   'exp.running': 'Exporting…',
 
@@ -286,6 +292,7 @@ export const en = {
   'share.hintNoSource': 'Local files cannot travel in a link; the recipient has to pick them.',
 
   // ---- SQL page ----
+  'sql.statement': 'SQL statement',
   'sql.run': 'Run',
   'sql.running': 'Running…',
   'sql.currentSearch': 'Current search',
@@ -299,6 +306,7 @@ export const en = {
   'sql.previewLimit': 'Preview limited to 10,000 rows or 16 MB. Add a LIMIT or download the full result.',
   'sql.rows': '{n} rows · {ms} ms',
   'sql.showAll': 'Show all {n} rows',
+  'sql.truncated': 'Only the first {n} rows are shown. A download contains all of them.',
 
   // ---- dashboard ----
   'dash.hint':
@@ -532,6 +540,7 @@ export const en = {
   'tp.invalid': 'Invalid time range. Enter valid dates with the start at or before the end.',
   'tp.quick': 'Quick select',
   'tp.last': 'Last',
+  'tp.unit': 'Unit',
   'tp.unit.s': 'seconds',
   'tp.unit.m': 'minutes',
   'tp.unit.h': 'hours',

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeBackup, parseBackup, restoreBackup } from '../src/backup';
 
 describe('backup', () => {
@@ -18,6 +18,19 @@ describe('backup', () => {
     localStorage.clear();
     expect(restoreBackup(parseBackup(JSON.stringify(b)))).toBe(2);
     expect(localStorage.getItem('ddv.lang')).toBe('ja');
+  });
+
+  it('puts everything back when the storage is full half way', () => {
+    localStorage.setItem('ddv.a', 'old-a');
+    localStorage.setItem('ddv.c', 'old-c');
+    const set = localStorage.setItem.bind(localStorage);
+    const spy = vi.spyOn(localStorage, 'setItem').mockImplementation((k, v) => {
+      if (v === 'new-c') throw new DOMException('full', 'QuotaExceededError');
+      set(k, v);
+    });
+    expect(() => restoreBackup({ 'ddv.a': 'new-a', 'ddv.b': 'new-b', 'ddv.c': 'new-c' })).toThrow('full');
+    spy.mockRestore();
+    expect(makeBackup().items).toEqual({ 'ddv.a': 'old-a', 'ddv.c': 'old-c' });
   });
 
   it('refuses what is not a backup and skips foreign keys', () => {

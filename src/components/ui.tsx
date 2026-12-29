@@ -1,5 +1,5 @@
 import { cloneElement, isValidElement, toChildArray, type ComponentChildren } from 'preact';
-import { useEffect, useId, useRef } from 'preact/hooks';
+import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { fmtBytes } from '../cache';
 import type { FieldKind } from '../fields';
 import { getSettings } from '../settings';
@@ -20,7 +20,10 @@ export function Popover(props: {
       if (ref.current && !ref.current.contains(e.target as Node)) onClose();
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key !== 'Escape') return;
+      onClose();
+      // the button comes first; without this the focus is lost together with the popover
+      ref.current?.querySelector<HTMLElement>('button, [role="button"]')?.focus();
     };
     document.addEventListener('mousedown', onDoc);
     document.addEventListener('keydown', onKey);
@@ -31,7 +34,9 @@ export function Popover(props: {
   }, [open, onClose]);
   return (
     <div class="popover-anchor" ref={ref}>
-      {props.button}
+      {isValidElement(props.button) && props.button.type === 'button'
+        ? cloneElement(props.button, { 'aria-expanded': open })
+        : props.button}
       {props.open && (
         <div
           class={'popover' + (props.align === 'right' ? ' right' : '')}
@@ -57,6 +62,50 @@ export function FormField(props: { label: string; children: ComponentChildren; c
       {isValidElement(control) ? cloneElement(control, { id }) : control}
       {rest}
     </div>
+  );
+}
+
+/**
+ * A number field. Until it loses the focus it shows what was typed, so that it can be emptied to
+ * type another number; `onChange` gets only numbers, moved into the limits. An emptied field
+ * leaves the value as it is, unless `onEmpty` says what that means.
+ */
+export function NumberInput(props: {
+  value: number | null;
+  min: number;
+  max?: number;
+  onChange: (n: number) => void;
+  onEmpty?: () => void;
+  step?: 'any';
+  placeholder?: string;
+  class?: string;
+  /** accessible name, where no FormField gives one */
+  label?: string;
+  /** set by FormField */
+  id?: string;
+}) {
+  const { value, min, max = Infinity } = props;
+  const [typed, setTyped] = useState<string | null>(null);
+  return (
+    <input
+      class={'input' + (props.class ? ` ${props.class}` : '')}
+      type="number"
+      id={props.id}
+      title={props.label}
+      aria-label={props.label}
+      placeholder={props.placeholder}
+      step={props.step}
+      min={min}
+      max={props.max}
+      value={typed ?? value ?? ''}
+      onInput={(e) => {
+        const text = e.currentTarget.value;
+        setTyped(text);
+        if (text) props.onChange(Math.min(max, Math.max(min, Number(text))));
+        else props.onEmpty?.();
+      }}
+      onBlur={() => setTyped(null)}
+    />
   );
 }
 

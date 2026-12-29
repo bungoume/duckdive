@@ -221,8 +221,8 @@ for (const d of [today, yesterday, old]) {
       ).join('\n') + '\n',
     ),
   );
-  // Concatenated (multi-member) gzip, as AWS log delivery writes it. DuckDB loses rows on these
-  // (see the concatenated-gzip section): the fixture measures how much.
+  // Concatenated (multi-member) gzip, as AWS log delivery writes it. DuckDB 1.5 lost rows on these
+  // (see the concatenated-gzip section).
   {
     const line = (i) => `${t.toISOString()} member ${i} 203.0.113.${i % 255} GET /p/${i} 200\n`;
     const members = [];
@@ -462,7 +462,6 @@ const runQuery = async (q) => {
 const only = process.env.SECTIONS ? process.env.SECTIONS.split(',') : null;
 const section = async (name, fn) => {
   if (only && !only.includes(name)) return;
-  if (name === 'gzip-compatibility' && process.env.DDV_GZIP_DIAGNOSTIC !== '1') return;
   const errorsBefore = pageErrors.length;
   let profile;
   try {
@@ -576,6 +575,8 @@ const connectPattern = async (urls, marker) => {
 // including decimals, timestamps and lists, instead of requiring matching version numbers.
 await section('duckdb-versions', async () => {
   await openSource();
+  // not a file of the connected source, which is all DuckDB may read (src/datasource.ts)
+  await page.evaluate((prefix) => window.__ddv.cacheAllow([prefix]), `http://localhost:${dataPort}/`);
   const engine = String((await q('SELECT version() AS v'))[0]?.v ?? '');
   const cli = execSync('duckdb --version', { encoding: 'utf8' }).trim().split(/\s+/)[0];
   const rows = await q(
@@ -716,7 +717,7 @@ await section('cache-disabled', async () => {
 await section('cache-limit', async () => {
   // Two copies of the parquet under different URLs. The limit is set between one and two
   // per-query footprints, so the second file's chunks push the first one out (least recently
-  // used). A reload gives each measurement a fresh DuckDB (it keeps read blocks in memory).
+  // used). A reload gives each measurement a fresh DuckDB.
   await openSource();
   await page.evaluate(() => window.__ddv.cacheClear());
   await page.click('.kinds button:has-text("S3 / HTTPS URL")');
@@ -743,9 +744,12 @@ await section('cache-limit', async () => {
   const after = await measure();
   const st = await swStats();
   const cfg = await page.evaluate(() => window.__ddv.cacheStats().then((r) => r.config));
+  // The histogram runs after the documents and may read the time column of the dropped file again,
+  // so look for the drop of a whole file instead of counting the files that are left.
+  const dropped = st.log.map((e) => Number(/^evicted:(\d+)$/.exec(e.outcome)?.[1] ?? 0));
   check(
     'size limit drops the least recently used file',
-    st.evictions >= 1 && after.cachedBytes <= limit && after.cachedFiles === 1,
+    st.evictions >= 1 && after.cachedBytes <= limit && Math.max(...dropped) >= full.cachedBytes * 0.45,
     `two files: ${full.cachedBytes} B · limit ${limit} B · after: ${after.cachedBytes} B in ${after.cachedFiles} file(s), evictions=${st.evictions}`,
   );
   check('size limit survives a reload', cfg.maxBytes === limit, `config.maxBytes=${cfg.maxBytes}`);
@@ -803,10 +807,9 @@ await section('sts-credentials', async () => {
   // temporary credentials; requests must carry the session token. (The browser login itself
   // needs a real identity provider and is not covered here.)
   await openSource();
-  // DuckDB keeps every block it has read in memory for the session, and the static-key queries
-  // above read the whole of logs.parquet (its rows are in random time order, so no row group can
-  // be skipped). The session token can only be observed on a file DuckDB has not seen: yesterday's
-  // partition copy.
+  // The static-key queries above read the whole of logs.parquet (its rows are in random time order,
+  // so no row group can be skipped), and it is in the range cache now. The session token is
+  // observed on a file that has not been read yet: yesterday's partition copy.
   const stsFile = `s3://bucket/AWSLogs/123456789012/parquet/ap-northeast-1/${dayPath(yesterday)}/part-${dayPath(yesterday).replace(/\//g, '')}.parquet`;
   await page.fill('.source-page textarea', stsFile);
   await page.selectOption('.source-page .field-row:has-text("Authentication") select', 'oidc');
@@ -1363,8 +1366,10 @@ await section('templates', async () => {
   );
 });
 
-await section('gzip-compatibility', async () => {
-  // Opt-in diagnostic: report dependency compatibility without making data loss a passing product contract.
+await section('concatenated-gzip', async () => {
+  // ---- concatenated gzip: every member is read ----
+  // The 3 fixtures hold 3000 + 20000 + 100 = 23100 lines. DuckDB 1.5 dropped rows at member
+  // boundaries without an error, which no user would notice, so the count has to be exact.
   const TOTAL = 3000 + 20000 + 100;
   await openSource();
   await page.fill('.source-page textarea', 's3://bucket/multigz/{yyyy}/{MM}/{dd}/*.log.gz');
@@ -1379,18 +1384,9 @@ await section('gzip-compatibility', async () => {
   const multiRows = await q('SELECT count(*) n FROM src');
   const got = Number(multiRows?.[0]?.n);
   check(
-    'gzip diagnostic query completed',
-    !multiErr && Number.isInteger(got) && got > 0,
+    'concatenated gzip: all rows of all members are read',
+    !multiErr && got === TOTAL,
     multiErr ?? `${got} of ${TOTAL} rows`,
-  );
-  console.log(
-    'DIAGNOSTIC gzip compatibility:',
-    JSON.stringify({
-      engine: (await q('SELECT version() AS v'))[0]?.v,
-      expectedRows: TOTAL,
-      actualRows: got,
-      missingRows: TOTAL - got,
-    }),
   );
   const cachedM = (await page.evaluate(() => window.__ddv.cacheFiles({ all: true }))).files.filter((f) =>
     /multigz/.test(f.url),

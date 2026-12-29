@@ -5,7 +5,7 @@ import type { Field } from '../fields';
 import { t } from '../i18n';
 import { compileSearch, type Compiled } from '../queryPlans';
 import { useVisQuery } from '../hooks/useVisQuery';
-import { loadSavedVis, storeSavedVis } from '../savedViews';
+import { changeSavedVis, loadSavedVis } from '../savedViews';
 import { type SavedVis, type SearchState } from '../state';
 import { Chart } from './Chart';
 import { FilterBar } from './FilterBar';
@@ -76,7 +76,11 @@ function Tile(props: TileProps) {
           ✕
         </button>
       </div>
-      {err && <div class="alert error">{err}</div>}
+      {err && (
+        <div role="alert" class="alert error">
+          {err}
+        </div>
+      )}
       {result && chart === 'table' && (
         <DataTable
           result={result}
@@ -134,11 +138,8 @@ export function Dashboard(props: {
   const pinned = saved.filter((s) => s.pinned);
   const others = saved.filter((s) => !s.pinned);
 
-  const setPinned = (id: string, pin: boolean) => {
-    const list = saved.map((s) => (s.id === id ? { ...s, pinned: pin } : s));
-    setSaved(list);
-    storeSavedVis(list);
-  };
+  const setPinned = (id: string, pinned: boolean) =>
+    setSaved(changeSavedVis((stored) => stored.map((s) => (s.id === id ? { ...s, pinned } : s))));
   const onBusy = (b: boolean) => {
     setRunning((n) => {
       const next = Math.max(0, n + (b ? 1 : -1));

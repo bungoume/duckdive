@@ -4,10 +4,9 @@ import {
   evictionPlan,
   checksum,
   etagFrom,
-  hashName,
   hexHead,
+  isAllowedUrl,
   isDataUrl,
-  isExtensionUrl,
   looksGzip,
   parseHeaders,
   parseRange,
@@ -49,15 +48,28 @@ describe('cacheKey', () => {
 describe('URL classification', () => {
   it('treats http(s) URLs on other origins as data', () => {
     expect(isDataUrl('https://b.s3.amazonaws.com/k', 'chrome-extension://abc')).toBe(true);
-    expect(isDataUrl('chrome-extension://abc/duckdb/duckdb-eh.wasm', 'chrome-extension://abc')).toBe(false);
+    expect(isDataUrl('chrome-extension://abc/duckdb/duckdb-base.wasm', 'chrome-extension://abc')).toBe(false);
     expect(isDataUrl('http://localhost:5299/x', 'http://localhost:5299')).toBe(false);
     expect(isDataUrl('data:text/plain,x', 'chrome-extension://abc')).toBe(false);
     expect(isDataUrl('not a url', 'chrome-extension://abc')).toBe(false);
   });
 
-  it('recognises DuckDB extension bundles and gzip objects by path', () => {
-    expect(isExtensionUrl('https://extensions.duckdb.org/v1.4.3/wasm_eh/json.duckdb_extension.wasm')).toBe(true);
-    expect(isExtensionUrl('https://h/data.parquet')).toBe(false);
+  it('lets DuckDB read the connected source and the files of the app only', () => {
+    const own = 'chrome-extension://abc';
+    const allowed = (url: string) => isAllowedUrl(url, own, ['https://s3.amazonaws.com/logs/', 'https://cdn.test/a/']);
+    expect(allowed(`${own}/duckdb/extensions/v1/x.wasm`)).toBe(true);
+    expect(allowed('https://s3.amazonaws.com/logs/2026/x.gz')).toBe(true);
+    expect(allowed('https://CDN.test:443/a/x.parquet?sig=1')).toBe(true);
+    expect(allowed('https://s3.amazonaws.com/other/x?d=secret')).toBe(false);
+    expect(allowed('https://s3.amazonaws.com/logs/../other/x')).toBe(false);
+    expect(allowed('https://s3.amazonaws.com/logs/%2e%2e/other/x')).toBe(false);
+    expect(allowed('https://s3.amazonaws.com.evil.test/logs/x')).toBe(false);
+    expect(allowed('https://user@s3.amazonaws.com/logs/x')).toBe(false);
+    expect(allowed('nope')).toBe(false);
+    expect(isAllowedUrl('https://cdn.test/a/x', own, [])).toBe(false);
+  });
+
+  it('recognises gzip objects by path', () => {
     expect(looksGzip('https://h/a/b.log.GZ?x=1')).toBe(true);
     expect(looksGzip('https://h/a/b.parquet')).toBe(false);
     expect(looksGzip('nope')).toBe(false);
@@ -107,11 +119,6 @@ describe('hashes', () => {
     expect(checksum(a)).toBe(checksum(new Uint8Array([1, 2, 3])));
     expect(checksum(a)).not.toBe(checksum(new Uint8Array([1, 2, 4])));
     expect(checksum(new Uint8Array(0))).not.toBe(0);
-  });
-
-  it('names are 16 hex characters and differ per input', () => {
-    expect(hashName('https://h/a')).toMatch(/^[0-9a-f]{16}$/);
-    expect(hashName('https://h/a')).not.toBe(hashName('https://h/b'));
   });
 
   it('shows the first bytes as hex', () => {

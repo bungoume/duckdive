@@ -17,6 +17,9 @@ const LS_SQL = 'ddv.sql';
 const LS_SQL_HISTORY = 'ddv.sqlHistory';
 /** rows rendered before "Show all" */
 const PAGE = 500;
+/** rows and serialized bytes kept in memory; a download runs the statement again and has no such limit */
+const MAX_ROWS = 10_000;
+const MAX_BYTES = 16 * 1024 * 1024;
 
 function loadText(): string {
   try {
@@ -30,8 +33,8 @@ interface Result {
   columns: string[];
   rows: Row[];
   ms: number;
+  truncated: boolean;
   sql: string;
-  truncated?: boolean;
 }
 
 /** The SQL page: one statement over the source view, its rows as a table, downloads of the result. */
@@ -75,9 +78,9 @@ export function SqlPage(props: {
     setError(null);
     setShowAll(false);
     try {
-      const r = await query(sql, run.signal, { maxRows: 10000, maxBytes: 16 * 1024 * 1024 });
+      const r = await query(sql, run.signal, { maxRows: MAX_ROWS, maxBytes: MAX_BYTES });
       if (!run.isCurrent()) return;
-      setResult({ columns: r.columns, rows: r.rows, ms: r.ms, sql, truncated: r.truncated });
+      setResult({ columns: r.columns, rows: r.rows, ms: r.ms, truncated: r.truncated, sql });
       setHistory(rememberHistory(LS_SQL_HISTORY, sql, history));
     } catch (e) {
       if (run.isCurrent() && !(e instanceof CancelledError)) setError(describeError(e));
@@ -111,6 +114,7 @@ export function SqlPage(props: {
       <div class="topbar">
         <textarea
           class="input sql-text"
+          aria-label={t('sql.statement')}
           value={text}
           onInput={(e) => setText(e.currentTarget.value)}
           onKeyDown={(e) => {
@@ -165,16 +169,29 @@ export function SqlPage(props: {
       </div>
       {busy && <div class="loading-bar" />}
       <div class="sql-result">
-        {error && <div class="alert error">{error}</div>}
+        {error && (
+          <div role="alert" class="alert error">
+            {error}
+          </div>
+        )}
         {result && (
           <>
             <div class="row mb8">
-              <span class="hint">
+              <span class="hint" role="status">
                 {t('sql.rows', { n: result.rows.length.toLocaleString(), ms: Math.round(result.ms) })}
+                {result.truncated &&
+                  result.rows.length > 0 &&
+                  ` · ${t('sql.truncated', { n: result.rows.length.toLocaleString() })}`}
               </span>
               <span class="grow" />
               {EXPORT_FORMATS.map((f) => (
-                <button key={f} class="btn small" disabled={busy || props.paused} onClick={() => void download(f)}>
+                <button
+                  key={f}
+                  class="btn small"
+                  title={f === 'csv' ? t('exp.hint.csv') : undefined}
+                  disabled={busy || props.paused}
+                  onClick={() => void download(f)}
+                >
                   {t(`exp.format.${f}`)}
                 </button>
               ))}

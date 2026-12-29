@@ -31,6 +31,8 @@ export const de: Messages = {
   'app.error.timeout': '{what} hat innerhalb von {seconds} s nicht geantwortet',
   'app.crashed': 'Etwas ist schiefgelaufen: {error}',
   'app.reload': 'Neu laden',
+  'app.saveFailed':
+    'Ihre Änderungen konnten in diesem Browser nicht gespeichert werden (der Speicher ist möglicherweise voll) und gehen beim Neuladen verloren.',
   'app.creds.refreshFailed':
     'Die temporären AWS-Anmeldedaten konnten nicht erneuert werden: {error}. Nach ihrem Ablauf schlagen Abfragen fehl; melden Sie sich auf der Seite Datenquelle erneut an.',
   'app.large.files': '{n} Dateien',
@@ -80,6 +82,8 @@ export const de: Messages = {
   'settings.backup.restore': 'Aus einer Sicherung wiederherstellen…',
   'settings.backup.restored': '{n} Einträge wiederhergestellt; wird neu geladen…',
   'settings.backup.invalid': 'Keine Duckdive-Sicherung: {error}',
+  'settings.backup.failed':
+    'Es wurde nichts wiederhergestellt, da die Sicherung nicht gespeichert werden konnte: {error}',
   'settings.error.json': 'Ungültiges JSON: {error}',
   'settings.error.tz': 'Unbekannte Zeitzone: {value}',
   'settings.error.scaled': 'Jeder Eintrag muss [ISO-8601-Dauer, Muster] sein, z. B. ["PT1H", "MM-DD HH:mm"]',
@@ -88,6 +92,7 @@ export const de: Messages = {
 
   // ---- common ----
   'common.cancel': 'Abbrechen',
+  'common.close': 'Schließen',
   'common.save': 'Speichern',
   'common.delete': 'Löschen',
   'common.remove': 'Entfernen',
@@ -272,6 +277,8 @@ export const de: Messages = {
   'exp.hint.columns': 'Die Zeitspalte und die ausgewählten Spalten, sortiert wie die Tabelle.',
   'exp.hint.all':
     'Alle Spalten der Quelle, sortiert wie die Tabelle. Fügen Sie Spalten hinzu, um nur diese zu exportieren.',
+  'exp.hint.csv':
+    'Ein Protokollwert, der mit = + - oder @ beginnt, kann beim Öffnen der CSV-Datei in einer Tabellenkalkulation als Formel ausgeführt werden. Importieren Sie solche Spalten als Text.',
   'exp.download': 'Herunterladen',
   'exp.running': 'Wird exportiert…',
 
@@ -285,6 +292,7 @@ export const de: Messages = {
   'share.hintNoSource': 'Lokale Dateien passen nicht in einen Link; der Empfänger muss sie selbst auswählen.',
 
   // ---- SQL page ----
+  'sql.statement': 'SQL-Anweisung',
   'sql.run': 'Ausführen',
   'sql.running': 'Läuft…',
   'sql.currentSearch': 'Aktuelle Suche',
@@ -299,6 +307,7 @@ export const de: Messages = {
     'Vorschau auf 10.000 Zeilen oder 16 MB begrenzt. LIMIT hinzufügen oder das vollständige Ergebnis herunterladen.',
   'sql.rows': '{n} Zeilen · {ms} ms',
   'sql.showAll': 'Alle {n} Zeilen anzeigen',
+  'sql.truncated': 'Nur die ersten {n} Zeilen werden angezeigt. Ein Download enthält alle Zeilen.',
 
   // ---- dashboard ----
   'dash.hint':
@@ -534,6 +543,7 @@ export const de: Messages = {
   'tp.invalid': 'Ungültiger Zeitraum. Geben Sie gültige Daten ein, wobei der Beginn vor oder gleich dem Ende liegt.',
   'tp.quick': 'Schnellauswahl',
   'tp.last': 'Letzte',
+  'tp.unit': 'Einheit',
   'tp.unit.s': 'Sekunden',
   'tp.unit.m': 'Minuten',
   'tp.unit.h': 'Stunden',

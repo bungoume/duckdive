@@ -72,12 +72,20 @@ export function parseBackup(text: string): Record<string, string> {
   return items;
 }
 
-/** Write the entries (existing ones are replaced); returns how many. */
+/**
+ * Write the entries (existing ones are replaced); returns how many. When the storage is full,
+ * everything is put back as it was before the error is thrown.
+ */
 export function restoreBackup(items: Record<string, string>): number {
-  let n = 0;
-  for (const [k, v] of Object.entries(items)) {
-    localStorage.setItem(k, v);
-    n++;
+  const entries = Object.entries(items);
+  const before = entries.map(([k]) => [k, localStorage.getItem(k)] as const);
+  try {
+    for (const [k, v] of entries) localStorage.setItem(k, v);
+  } catch (e) {
+    // all of the new values go first: they may take the room the old ones need
+    for (const [k] of before) localStorage.removeItem(k);
+    for (const [k, v] of before) if (v !== null) localStorage.setItem(k, v);
+    throw e;
   }
-  return n;
+  return entries.length;
 }

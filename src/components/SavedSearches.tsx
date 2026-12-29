@@ -4,7 +4,7 @@ import { useState } from 'preact/hooks';
 import { formatDate } from '../datefmt';
 import { t } from '../i18n';
 import { newId } from '../sql';
-import { loadSavedSearches, storeSavedSearches } from '../savedViews';
+import { changeSavedSearches, loadSavedSearches, withSaved } from '../savedViews';
 import { type DiscoverState, type SavedSearch, type SearchState } from '../state';
 import { Popover } from './ui';
 
@@ -21,15 +21,10 @@ export function SavedSearches(props: {
   const [list, setList] = useState<SavedSearch[]>(() => loadSavedSearches());
   const [title, setTitle] = useState('');
 
-  const update = (next: SavedSearch[]) => {
-    setList(next);
-    storeSavedSearches(next);
-  };
   const save = () => {
     const name = title.trim() || props.search.query.trim() || t('disc.saved.untitled', { n: list.length + 1 });
-    const existing = list.find((s) => s.title === name);
     const item: SavedSearch = {
-      id: existing?.id ?? newId(),
+      id: newId(),
       title: name,
       savedAt: new Date().toISOString(),
       search: props.search,
@@ -39,7 +34,7 @@ export function SavedSearches(props: {
         ...props.discover.sort.map((s) => s.field),
       ]),
     };
-    update(existing ? list.map((s) => (s.id === existing.id ? item : s)) : [...list, item]);
+    setList(changeSavedSearches((stored) => withSaved(stored, item)));
     setTitle('');
   };
 
@@ -101,7 +96,7 @@ export function SavedSearches(props: {
             </span>
             <button
               class="btn ghost small danger"
-              onClick={() => update(list.filter((x) => x.id !== s.id))}
+              onClick={() => setList(changeSavedSearches((stored) => stored.filter((x) => x.id !== s.id)))}
               title={t('common.delete')}
               aria-label={t('common.delete')}
             >

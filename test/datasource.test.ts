@@ -3,9 +3,11 @@ import {
   captureSelect,
   capturedColumns,
   isRangeDependent,
+  networkPrefixes,
   resolveFiles,
   s3EndpointFor,
   s3HttpsUrl,
+  sourceAccess,
 } from '../src/datasource';
 import { s3Target } from '../src/s3list';
 import { DEFAULT_SOURCE } from '../src/sources';
@@ -132,6 +134,41 @@ describe('s3EndpointFor', () => {
     expect(s3EndpointFor(s3())).toBe('s3.amazonaws.com');
     expect(s3EndpointFor(s3({ endpoint: 's3.ap-northeast-1.amazonaws.com' }))).toBe('s3.ap-northeast-1.amazonaws.com');
     expect(s3EndpointFor(s3({ urlStyle: 'path' }))).toBe('https://s3.ap-northeast-1.amazonaws.com');
+  });
+});
+
+describe('networkPrefixes', () => {
+  it('covers the bucket of S3 files and the directory of plain URLs', () => {
+    const files = [
+      's3://logs/a/1.gz',
+      's3://logs/b/2.gz',
+      'https://s3.amazonaws.com/mine/d/x.parquet?X-Amz-Signature=1',
+    ];
+    expect(networkPrefixes(files, s3())).toEqual([
+      'https://logs.s3.amazonaws.com/',
+      'https://s3.amazonaws.com/mine/d/',
+    ]);
+    expect(networkPrefixes(['s3://logs/a.gz'], s3({ endpoint: 'http://minio:9000' }))).toEqual([
+      'http://minio:9000/logs/',
+    ]);
+    expect(networkPrefixes([], s3())).toEqual([]);
+  });
+});
+
+describe('sourceAccess', () => {
+  const cfg = {
+    ...DEFAULT_SOURCE,
+    authMode: 'static' as const,
+    s3: s3({ accessKeyId: 'AKIA', secretAccessKey: 'secret' }),
+  };
+
+  it('hands DuckDB the credentials only for a source that reads from S3', () => {
+    expect(sourceAccess(cfg, null, ['s3://logs/a.gz']).settings).toContain("SET s3_secret_access_key='secret'");
+    for (const files of [[], ['https://example.com/logs/a.gz']]) {
+      const { settings } = sourceAccess(cfg, null, files);
+      expect(settings).toContain("SET s3_access_key_id=''");
+      expect(settings).toContain("SET s3_secret_access_key=''");
+    }
   });
 });
 

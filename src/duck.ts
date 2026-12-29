@@ -20,37 +20,23 @@ export async function initDuckDB(): Promise<void> {
     worker.postMessage({ type: 'ddv-cache-port' }, [port]);
     const logger = new duckdb.VoidLogger();
     db = new duckdb.AsyncDuckDB(logger, worker);
-    await db.instantiate(new URL('/duckdb/duckdb-eh.wasm', location.href).href);
+    await db.instantiate(new URL('/duckdb/duckdb-base.wasm', location.href).href);
     // Force HTTP range reads: with the defaults duckdb-wasm downloads whole files.
     await db.open({
       filesystem: { reliableHeadRequests: true, allowFullHTTPReads: false, forceFullHTTPReads: false },
     });
     conn = await db.connect();
-    // Everything this app reads is served by extensions that come with the duckdb-wasm bundle, and
-    // they are loaded on demand (json for the demo table's JSON column, for instance), so autoload
-    // stays on. Autoinstall is what would go to an extension repository for one that is missing:
-    // a third-party host, executable code, and a request the host permissions would refuse anyway.
-    try {
-      await conn.query(`SET autoinstall_known_extensions=false`);
-    } catch {
-      /* older DuckDB without the setting */
-    }
+    // DuckDB loads its extensions (icu, json, parquet) on demand, by default from
+    // extensions.duckdb.org. They are executable code, which has to come with this package:
+    // scripts/prepare-duckdb.mjs puts them next to the runtime in the layout of that repository.
+    const repository = new URL('/duckdb/extensions', location.href).href;
+    await conn.query(`SET custom_extension_repository='${repository}'`);
+    await conn.query(`SET autoinstall_known_extensions=false`);
     // All naive timestamps are interpreted as UTC. Display conversion happens in the browser.
-    // (Setting TimeZone needs the icu extension; without it DuckDB-Wasm already behaves as UTC.)
-    try {
-      await conn.query(`SET TimeZone='UTC'`);
-    } catch {
-      /* icu not available: default is UTC */
-    }
-    // DuckDB 1.3+ has an in-memory cache of remote file bytes; the OPFS range cache in the worker
-    // serves that purpose persistently and with ETag checks, so it is switched off to spare the
-    // wasm heap. Note that DuckDB-Wasm 1.4 still keeps Parquet footers and blocks it has read
-    // for the session regardless of this setting (see e2e/cache.mjs, the STS check).
-    try {
-      await conn.query(`SET enable_external_file_cache = false`);
-    } catch {
-      /* older DuckDB without the setting */
-    }
+    await conn.query(`SET TimeZone='UTC'`);
+    // DuckDB would keep remote file bytes in memory; the OPFS range cache in the worker serves
+    // that purpose persistently and with ETag checks, so this one is off to spare the wasm heap.
+    await conn.query(`SET enable_external_file_cache = false`);
   })();
   return initPromise;
 }
@@ -130,7 +116,8 @@ export interface QueryResult {
   rows: Row[];
   columns: string[];
   ms: number;
-  truncated?: boolean;
+  /** stopped at a limit of QueryOptions: there are more rows than these */
+  truncated: boolean;
 }
 
 export interface QueryOptions {
@@ -161,7 +148,7 @@ function enqueue<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 export interface DatabaseAccess {
-  query: typeof query;
+  query: (sql: string, signal?: AbortSignal) => Promise<QueryResult>;
   exec: typeof exec;
 }
 
@@ -182,12 +169,18 @@ export function withDatabase<T>(work: (database: DatabaseAccess) => Promise<T>):
           rows: tableToRows(table),
           columns: table.schema.fields.map((f) => f.name),
           ms: performance.now() - start,
+          truncated: false,
         };
       },
     });
   });
 }
 
+/**
+ * Run one statement and collect its rows. With a limit in `options` the result is streamed and the
+ * statement is stopped once there are more, so that a `SELECT *` over the source neither reads nor
+ * keeps all of it.
+ */
 export async function query(sql: string, signal?: AbortSignal, options: QueryOptions = {}): Promise<QueryResult> {
   const gen = generation;
   return enqueue(async () => {
@@ -202,31 +195,23 @@ export async function query(sql: string, signal?: AbortSignal, options: QueryOpt
     };
     signal?.addEventListener('abort', cancel, { once: true });
     try {
-      const reader = await c.send(sql);
+      const { maxRows = Infinity, maxBytes = Infinity } = options;
+      const limited = maxRows !== Infinity || maxBytes !== Infinity;
+      const reader = await (limited ? c.send(sql, true) : c.send(sql));
       const rows: Row[] = [];
+      let truncated = false;
       let columns: string[] = [];
       let bytes = 0;
-      let truncated = false;
       for await (const batch of reader as unknown as AsyncIterable<ArrowTableLike>) {
         if (!columns.length) columns = batch.schema.fields.map((f) => f.name);
-        for (const value of batch) {
-          if (rows.length >= (options.maxRows ?? Infinity)) {
-            truncated = true;
-            break;
-          }
-          const row: Row = {};
-          for (const field of batch.schema.fields) row[field.name] = toPlain(value[field.name], field.type);
-          if (options.maxBytes !== undefined) {
-            bytes += new TextEncoder().encode(JSON.stringify(row)).byteLength;
-            if (bytes > options.maxBytes) {
-              truncated = true;
-              break;
-            }
-          }
+        for (const row of tableToRows(batch)) {
+          if (maxBytes !== Infinity) bytes += new TextEncoder().encode(JSON.stringify(row)).byteLength;
+          truncated = rows.length >= maxRows || bytes > maxBytes;
+          if (truncated) break;
           rows.push(row);
         }
         if (truncated) {
-          await c.cancelSent();
+          cancel();
           break;
         }
       }
@@ -240,7 +225,7 @@ export async function query(sql: string, signal?: AbortSignal, options: QueryOpt
       const ms = performance.now() - t0;
       queryLog.unshift({ sql, ms });
       if (queryLog.length > 50) queryLog.pop();
-      return { rows, columns, ms, ...(truncated ? { truncated: true } : {}) };
+      return { rows, columns, ms, truncated };
     } catch (e) {
       const ms = performance.now() - t0;
       if (gen !== generation || signal?.aborted || /cancel|interrupt/i.test(String(e))) {

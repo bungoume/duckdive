@@ -4,12 +4,15 @@ import { webext } from './webext';
 
 export const isExtension = !!webext?.runtime?.id;
 
+/** Firefox accepts a match pattern with a port, but it never matches anything. */
+const portsInPatterns = !webext?.runtime?.getURL?.('').startsWith('moz-extension:');
+
 /** Match pattern for the origin of a URL, e.g. "https://bucket.s3.ap-northeast-1.amazonaws.com/*". */
 export function originPattern(url: string): string | null {
   try {
     const u = new URL(url);
     if (!/^https?:$/.test(u.protocol)) return null;
-    return `${u.protocol}//${u.host}/*`;
+    return `${u.protocol}//${portsInPatterns ? u.host : u.hostname}/*`;
   } catch {
     return null;
   }
@@ -38,18 +41,26 @@ export async function hasHostPermissions(patterns: string[]): Promise<boolean> {
 }
 
 /**
- * Ask for host permissions that are not yet granted. Must be called from a user
- * gesture (button click) or the browser rejects the request.
+ * Whether every pattern is granted, asking for the missing ones when `ask` is set. Asking works
+ * only inside a user gesture, and Firefox ends the gesture at the first `await`: call this
+ * directly from the click, before anything else is awaited.
  */
-export async function ensureHostPermissions(patterns: string[]): Promise<{ ok: boolean; missing: string[] }> {
-  if (!isExtension || !webext.permissions) return { ok: true, missing: [] };
+export async function ensureHostPermissions(
+  patterns: string[],
+  ask: boolean,
+): Promise<{ ok: boolean; missing: string[] }> {
   const origins = Array.from(new Set(patterns.filter(Boolean)));
-  if (!origins.length) return { ok: true, missing: [] };
+  if (ask && isExtension && webext.permissions && origins.length) {
+    try {
+      // what is granted already is not asked for again
+      if (await webext.permissions.request({ origins })) return { ok: true, missing: [] };
+    } catch {
+      /* not in a user gesture: fine when everything is granted, which is checked next */
+    }
+  }
   const missing: string[] = [];
-  for (const o of origins) if (!(await webext.permissions.contains({ origins: [o] }))) missing.push(o);
-  if (!missing.length) return { ok: true, missing: [] };
-  const granted = await webext.permissions.request({ origins: missing });
-  return { ok: granted, missing: granted ? [] : missing };
+  for (const origin of origins) if (!(await hasHostPermissions([origin]))) missing.push(origin);
+  return { ok: !missing.length, missing };
 }
 
 export async function listGrantedOrigins(): Promise<string[]> {

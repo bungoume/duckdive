@@ -16,6 +16,7 @@ import {
   cacheKey,
   etagFrom,
   hexHead,
+  isAllowedUrl,
   looksGzip,
   parseRange,
   rawHeaders,
@@ -268,29 +269,15 @@ function handleRangeGet(
   };
 }
 
-function handleExtensionGet(url: string, headers: HeaderMap): NativeResult {
-  const cached = storage.readExtension(url);
-  if (cached) {
-    log({ method: 'GET', url, range: null, outcome: 'extension-cache' });
-    const headers: HeaderMap = {
-      'content-type': 'application/wasm',
-      'content-length': String(cached.byteLength),
-      'x-ddv-cache': 'extension',
-    };
-    return {
-      status: 200,
-      statusText: 'OK',
-      headers,
-      rawHeaders: rawHeaders(headers),
-      body: cached.buffer as ArrayBuffer,
-    };
-  }
-  const response = nativeSync('GET', url, headers, true, WHOLE_FILE_TIMEOUT_MS);
-  if (response.status === 200 && response.body) void storage.writeExtension(url, response.body);
-  return response;
-}
+/**
+ * What DuckDB may read over the network. SQL can put anything into a URL, the S3 credentials
+ * included, and a request goes out even to a host the browser extension has no permission for
+ * (only its answer is withheld), so everything outside the connected source is refused here.
+ */
+let allowedPrefixes: string[] = [];
 
 const CachingXHR = createCachingXHR(NativeXHR, self.location.origin, {
+  allowed: (url) => isAllowedUrl(url, self.location.origin, allowedPrefixes),
   available: () => config.enabled && !storage.opfsError,
   log,
   onFallback: () => {
@@ -299,7 +286,7 @@ const CachingXHR = createCachingXHR(NativeXHR, self.location.origin, {
   handle(method, url, headers) {
     stats.requests++;
     if (method === 'HEAD') return handleHead(url, headers);
-    return headers.range ? handleRangeGet(url, headers, headers.range) : handleExtensionGet(url, headers);
+    return handleRangeGet(url, headers, headers.range);
   },
 });
 
@@ -427,6 +414,10 @@ async function handleControl(data: unknown, reply: (payload: CacheReply) => void
         reply({ ok: true, seeded: n });
         break;
       }
+      case 'allow':
+        allowedPrefixes = command.prefixes;
+        reply({ ok: true, allowed: allowedPrefixes.length });
+        break;
       default:
         reply({ ok: false, error: `unknown message ${type}` });
     }
@@ -457,7 +448,7 @@ self.onmessage = (ev: MessageEvent) => {
 void (async () => {
   await initOpfs();
   (self as unknown as { XMLHttpRequest: unknown }).XMLHttpRequest = CachingXHR;
-  importScripts(new URL('/duckdb/duckdb-browser-eh.worker.js', self.location.href).href);
+  importScripts(new URL('/duckdb/duckdb-browser-base.worker.js', self.location.href).href);
   const duck = self.onmessage as ((ev: MessageEvent) => void) | null;
   self.onmessage = (ev: MessageEvent) => {
     if (isPortMessage(ev)) attachControlPort(ev.ports[0]);

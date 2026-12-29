@@ -6,7 +6,7 @@ import { launchExtension, settled, overlayBox } from './ext-context.mjs';
 
 const out = process.env.OUT ?? new URL('../release/e2e', import.meta.url).pathname;
 mkdirSync(out, { recursive: true });
-const { context, page, appUrl } = await launchExtension();
+const { context, page, appUrl, remoteRequests } = await launchExtension();
 const base = appUrl;
 const errors = [];
 page.on('console', (m) => {
@@ -342,6 +342,16 @@ await step('export', async () => {
   console.log(`     ${jl.name}: ${docs.length} docs, keys=${Object.keys(docs[0]).join(',')}`);
   if (docs.length !== 3 || !('http.method' in docs[0])) throw new Error('unexpected JSON Lines');
 });
+await step('no-remote-requests', async () => {
+  // the demo table (json), time zones (icu) and the Parquet export have loaded every extension by now
+  const loaded = await page.evaluate(() =>
+    window.__ddv
+      .query('SELECT extension_name AS n FROM duckdb_extensions() WHERE loaded ORDER BY 1')
+      .then((r) => r.rows.map((x) => x.n)),
+  );
+  for (const name of ['icu', 'json', 'parquet']) assert.ok(loaded.includes(name), `${name} is not loaded: ${loaded}`);
+  assert.deepEqual(remoteRequests, []);
+});
 await step('auto-refresh', async () => {
   // every 10 s: the relative range is resolved again on its own (the hit bar shows the new bounds), then it is switched off
   const before = await page.textContent('.hits .meta');
@@ -642,6 +652,17 @@ await step('sql-page', async () => {
     const csv = readFileSync(await download.path(), 'utf8');
     if (!csv.includes('日本;語')) throw new Error('export changed SQL literal: ' + csv);
   }
+  // more rows than the page keeps: stopped at the limit, and the connection still works afterwards
+  await page.fill('.sql-text', 'SELECT range AS n FROM range(1000000000)');
+  await page.press('.sql-text', 'Control+Enter');
+  await settled(page);
+  const note = await page.locator('.sql-result .hint').first().textContent();
+  if (!note.startsWith('10,000 rows') || !note.includes('Only the first 10,000')) throw new Error('no limit: ' + note);
+  await page.fill('.sql-text', 'SELECT range AS n FROM range(10000)');
+  await page.press('.sql-text', 'Control+Enter');
+  await settled(page);
+  const exact = await page.locator('.sql-result .hint').first().textContent();
+  if (!exact.startsWith('10,000 rows') || exact.includes('Only')) throw new Error('limit reported wrongly: ' + exact);
   // the current search becomes a statement
   await page.click('.sql-page button:has-text("Current search")');
   const text = await page.inputValue('.sql-text');
@@ -767,6 +788,25 @@ await step('shortcuts', async () => {
   console.log(`     focused=${focused} range: ${before} -> ${after}`);
   if (!focused || before === after) throw new Error('shortcuts');
 });
+await step('accessibility', async () => {
+  await page.click('.header nav button:has-text("SQL")');
+  assert.equal(await page.locator('.header nav [aria-current="page"]').textContent(), 'SQL');
+  assert.equal(await page.getByRole('textbox', { name: 'SQL statement' }).count(), 1);
+  const history = page.getByRole('button', { name: 'History', exact: true });
+  assert.equal(await history.getAttribute('aria-expanded'), 'false');
+  await history.click();
+  assert.equal(await history.getAttribute('aria-expanded'), 'true');
+  await page.locator('.sql-history button').first().focus();
+  await page.waitForTimeout(100); // Preact runs the effect that listens for Escape after the next frame
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('.popover').count(), 0);
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'History');
+  await page.click('.sql-page button.primary');
+  await settled(page);
+  assert.equal(await page.locator('.sql-result [role="alert"], .sql-result [role="status"]').count(), 1);
+  await page.click('.header nav button:has-text("Discover")');
+  await settled(page);
+});
 await step('theme', async () => {
   await page.click('.header nav button:has-text("Settings")');
   await page.waitForSelector('.theme-select');
@@ -805,6 +845,33 @@ await step('theme', async () => {
   if (light === dark || attr !== 'dark') throw new Error('dark theme not applied');
   if (tipFill.includes('255, 255, 255') || pillBg.includes('255, 255, 255'))
     throw new Error('white boxes in the dark theme');
+});
+await step('two-tabs', async () => {
+  const other = await context.newPage();
+  await other.goto(base);
+  await settled(other);
+  // what one tab changes in the settings is still there after a change in the other
+  await other.click('.header nav button:has-text("Settings")');
+  await page.selectOption('.theme-select', 'dark');
+  await other.waitForSelector('html[data-theme="dark"]', { timeout: 5000 });
+  await other.locator('.settings-page input[type="checkbox"]').click();
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('ddv.settings')));
+  assert.equal(stored.theme, 'dark');
+  await other.locator('.settings-page input[type="checkbox"]').click();
+  await page.selectOption('.theme-select', 'system');
+  // and both keep the visualization they save
+  for (const tab of [page, other]) await tab.click('.header nav button:has-text("Visualize")');
+  for (const [tab, title] of [
+    [page, 'first tab'],
+    [other, 'second tab'],
+  ]) {
+    await tab.locator('.vis-panel input').first().fill(title);
+    await tab.click('.vis-panel button:has-text("Save")');
+  }
+  const titles = await page.evaluate(() => JSON.parse(localStorage.getItem('ddv.savedVis')).items.map((s) => s.title));
+  assert.deepEqual(titles.slice(-2), ['first tab', 'second tab']);
+  await other.close();
+  await page.click('.header nav button:has-text("Settings")');
 });
 await step('backup', async () => {
   // the backup file holds the ddv.* entries; restoring it reloads the app

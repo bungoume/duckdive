@@ -136,6 +136,8 @@ describe('VPC Flow Logs analysis', () => {
   it('sorts converted byte strings numerically and leaves unrelated sorts alone', () => {
     const fields = bindFieldSemantics(native.map((f) => ({ ...f, kind: 'string' as const })));
     expect(docsOrder([{ field: 'bytes', dir: 'desc' }], fields, null)).toContain('TRY_CAST("bytes" AS DOUBLE)');
-    expect(docsOrder([{ field: 'srcaddr', dir: 'asc' }], fields, null)).toBe(' ORDER BY "srcaddr" ASC NULLS LAST');
+    expect(docsOrder([{ field: 'srcaddr', dir: 'asc' }], fields, null)).toBe(
+      ' ORDER BY "srcaddr" ASC NULLS LAST, hash(t)',
+    );
   });
 });

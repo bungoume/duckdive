@@ -16,6 +16,13 @@ export async function launchExtension({
     viewport: { width: 1440, height: 900 },
     args: [`--disable-extensions-except=${dist}`, `--load-extension=${dist}`],
   });
+  // Every request that leaves the machine. The demo and local suites expect none: all code,
+  // DuckDB's extensions included, comes with the package.
+  const remoteRequests = [];
+  context.on('request', (r) => {
+    const { protocol, hostname } = new URL(r.url());
+    if (/^https?:$/.test(protocol) && !['localhost', '127.0.0.1'].includes(hostname)) remoteRequests.push(r.url());
+  });
   // The UI follows Chrome's language; the tests assert English text, so pin the choice the
   // app reads at startup (DDV_LANG=ja etc. switches it, e.g. for screenshots).
   const lang = process.env.DDV_LANG || 'en';
@@ -40,7 +47,7 @@ export async function launchExtension({
   }
   for (const p of context.pages()) if (p !== page) await p.close().catch(() => undefined);
   if (!page) page = await context.newPage();
-  return { context, page, extId, appUrl, userDataDir };
+  return { context, page, extId, appUrl, userDataDir, remoteRequests };
 }
 
 /** Wait until DuckDB is ready inside the app page. */

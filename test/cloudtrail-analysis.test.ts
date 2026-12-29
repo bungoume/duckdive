@@ -112,6 +112,8 @@ describe('CloudTrail analysis', () => {
     expect(next.query).toBe(search.query);
     expect(next.range).toEqual({ from: '2026-09-22T11:00:00.000Z', to: '2026-09-22T12:00:00.000Z' });
     expect(restoreSearch(next).filters[0].disabled).toBeUndefined();
-    expect(docsOrder([{ field: 'eventName', dir: 'asc' }], native, null)).toBe(' ORDER BY "eventName" ASC NULLS LAST');
+    expect(docsOrder([{ field: 'eventName', dir: 'asc' }], native, null)).toBe(
+      ' ORDER BY "eventName" ASC NULLS LAST, hash(t)',
+    );
   });
 });

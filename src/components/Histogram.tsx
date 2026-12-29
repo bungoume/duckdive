@@ -85,6 +85,8 @@ export function Histogram(props: {
         ),
       ],
     });
+    // its many unlabelled parts mean nothing when read out; the box around it carries the name
+    plot.setAttribute('aria-hidden', 'true');
     // Plot renders in UTC for type 'utc'; shift to local time display by using local scale instead
     el.replaceChildren(plot);
     return () => plot.remove();
@@ -148,7 +150,7 @@ export function Histogram(props: {
       }}
       style="cursor:crosshair"
     >
-      <div ref={ref} />
+      <div ref={ref} role="group" aria-label={t('hist.count')} />
       {brush && (
         <div
           class="brush"

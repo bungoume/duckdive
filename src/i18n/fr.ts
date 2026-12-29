@@ -31,6 +31,8 @@ export const fr: Messages = {
   'app.error.timeout': "{what} n'a pas répondu en {seconds} s",
   'app.crashed': 'Une erreur est survenue : {error}',
   'app.reload': 'Recharger',
+  'app.saveFailed':
+    'Vos modifications n’ont pas pu être enregistrées dans ce navigateur (son stockage est peut-être plein) ; elles seront perdues au rechargement.',
   'app.creds.refreshFailed':
     "Les identifiants AWS temporaires n'ont pas pu être renouvelés : {error}. Les requêtes échoueront à leur expiration ; reconnectez-vous depuis la page Source de données.",
   'app.large.files': '{n} fichiers',
@@ -80,6 +82,7 @@ export const fr: Messages = {
   'settings.backup.restore': 'Restaurer depuis une sauvegarde…',
   'settings.backup.restored': '{n} entrées restaurées ; rechargement…',
   'settings.backup.invalid': 'Ce n’est pas une sauvegarde Duckdive : {error}',
+  'settings.backup.failed': 'Rien n’a été restauré, car la sauvegarde n’a pas pu être enregistrée : {error}',
   'settings.error.json': 'JSON invalide : {error}',
   'settings.error.tz': 'Fuseau horaire inconnu : {value}',
   'settings.error.scaled': 'Chaque entrée doit être [durée ISO 8601, motif], par ex. ["PT1H", "MM-DD HH:mm"]',
@@ -88,6 +91,7 @@ export const fr: Messages = {
 
   // ---- common ----
   'common.cancel': 'Annuler',
+  'common.close': 'Fermer',
   'common.save': 'Enregistrer',
   'common.delete': 'Supprimer',
   'common.remove': 'Retirer',
@@ -277,6 +281,8 @@ export const fr: Messages = {
   'exp.hint.columns': 'La colonne de temps et les colonnes sélectionnées, triées comme le tableau.',
   'exp.hint.all':
     'Toutes les colonnes de la source, triées comme le tableau. Ajoutez des colonnes pour n’exporter que celles-ci.',
+  'exp.hint.csv':
+    'Une valeur de journal qui commence par = + - ou @ peut s’exécuter comme une formule à l’ouverture du CSV dans un tableur. Importez ces colonnes en tant que texte.',
   'exp.download': 'Télécharger',
   'exp.running': 'Export en cours…',
 
@@ -291,6 +297,7 @@ export const fr: Messages = {
     'Les fichiers locaux ne peuvent pas voyager dans un lien ; le destinataire doit les choisir lui-même.',
 
   // ---- SQL page ----
+  'sql.statement': 'Instruction SQL',
   'sql.run': 'Exécuter',
   'sql.running': 'Exécution…',
   'sql.currentSearch': 'Recherche actuelle',
@@ -304,6 +311,7 @@ export const fr: Messages = {
   'sql.previewLimit': 'Aperçu limité à 10 000 lignes ou 16 Mo. Ajoutez LIMIT ou téléchargez le résultat complet.',
   'sql.rows': '{n} lignes · {ms} ms',
   'sql.showAll': 'Afficher les {n} lignes',
+  'sql.truncated': 'Seules les {n} premières lignes sont affichées. Un téléchargement contient toutes les lignes.',
 
   // ---- dashboard ----
   'dash.hint':
@@ -541,6 +549,7 @@ export const fr: Messages = {
   'tp.invalid': 'Période invalide. Saisissez des dates valides, avec un début antérieur ou égal à la fin.',
   'tp.quick': 'Sélection rapide',
   'tp.last': 'Dernières',
+  'tp.unit': 'Unité',
   'tp.unit.s': 'secondes',
   'tp.unit.m': 'minutes',
   'tp.unit.h': 'heures',

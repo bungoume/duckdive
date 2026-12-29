@@ -7,7 +7,6 @@ import { parseDateMath } from '../datemath';
 import { browserZone, formatDate, isValidTimeZone, parseIsoDuration } from '../datefmt';
 import {
   DEFAULT_SETTINGS,
-  getSettings,
   resetSettings,
   updateSettings,
   useSettings,
@@ -108,14 +107,15 @@ export function parseDraft(d: Draft): { ok: true; value: Partial<AppSettings> } 
 export function Settings() {
   const lang = useLang();
   const settings = useSettings();
-  const [draft, setDraft] = useState<Draft>(() => draftOf(getSettings()));
+  const [edits, setEdits] = useState<Partial<Draft>>({});
+  const draft: Draft = { ...draftOf(settings), ...edits };
   const [errors, setErrors] = useState<Errors>({});
   const [saved, setSaved] = useState(false);
-  // The text fields are not refreshed from the settings while they are being edited. Theme, the
-  // first day of the week and the size formatting apply as they are chosen, and each of those
-  // used to throw away whatever was half-typed in the date format or the quick-range JSON.
+  // An edited text field keeps its text until it is saved, whatever else changes: theme, the first
+  // day of the week and the size formatting apply as they are chosen. The other fields show the
+  // settings as they are, including what another tab saved.
   const set = (p: Partial<Draft>) => {
-    setDraft({ ...draft, ...p });
+    setEdits({ ...edits, ...p });
     setSaved(false);
   };
   const [now, setNow] = useState(() => new Date());
@@ -137,12 +137,12 @@ export function Settings() {
     setErrors({});
     updateSettings(r.value);
     // show what was stored, formatted the way it is stored
-    setDraft(draftOf(getSettings()));
+    setEdits({});
     setSaved(true);
   };
   const reset = () => {
     resetSettings();
-    setDraft(draftOf(DEFAULT_SETTINGS));
+    setEdits({});
     setErrors({});
     setSaved(false);
   };
@@ -161,13 +161,20 @@ export function Settings() {
   };
   const restore = async (file: File | undefined) => {
     if (!file) return;
+    let items: Record<string, string>;
     try {
-      const n = restoreBackup(parseBackup(await file.text()));
+      items = parseBackup(await file.text());
+    } catch (e) {
+      setRestoreMsg({ ok: false, text: t('settings.backup.invalid', { error: describeError(e) }) });
+      return;
+    }
+    try {
+      const n = restoreBackup(items);
       setRestoreMsg({ ok: true, text: t('settings.backup.restored', { n }) });
       // everything reads localStorage at start-up: start over
       setTimeout(() => location.reload(), 800);
     } catch (e) {
-      setRestoreMsg({ ok: false, text: t('settings.backup.invalid', { error: describeError(e) }) });
+      setRestoreMsg({ ok: false, text: t('settings.backup.failed', { error: describeError(e) }) });
     }
   };
 
@@ -282,7 +289,11 @@ export function Settings() {
       <div class="card backup">
         <h2>{t('settings.backup')}</h2>
         <p class="hint">{t('settings.backup.hint')}</p>
-        {restoreMsg && <div class={'alert ' + (restoreMsg.ok ? 'ok' : 'error')}>{restoreMsg.text}</div>}
+        {restoreMsg && (
+          <div role="alert" class={'alert ' + (restoreMsg.ok ? 'ok' : 'error')}>
+            {restoreMsg.text}
+          </div>
+        )}
         <div class="row">
           <button class="btn" onClick={download}>
             {t('settings.backup.download')}

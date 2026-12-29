@@ -117,7 +117,16 @@ export function createConnection(initialSource: SourceConfig, onSourcePage: () =
     return ++generation.current;
   };
 
-  const run = async (cfg: SourceConfig, request: ConnectRequest, attempt: number): Promise<AttachedSource | null> => {
+  /** Called before anything is awaited, see ensureHostPermissions. */
+  const permit = (cfg: SourceConfig, request: ConnectRequest) =>
+    ensureHostPermissions(cfg.kind === 'url' ? requiredOrigins(cfg) : [], request.interactive ?? true);
+
+  const run = async (
+    cfg: SourceConfig,
+    request: ConnectRequest,
+    attempt: number,
+    permission: ReturnType<typeof permit>,
+  ): Promise<AttachedSource | null> => {
     const ctl = new AbortController();
     controller = ctl;
     const stale = () => generation.current !== attempt;
@@ -166,7 +175,7 @@ export function createConnection(initialSource: SourceConfig, onSourcePage: () =
         sel = opened;
       }
       if (cfg.kind === 'url') {
-        const perm = await ensureHostPermissions(requiredOrigins(cfg));
+        const perm = await permission;
         if (stale()) return null;
         if (!perm.ok) throw new Error(t('app.error.hostPermission', { origins: perm.missing.join(', ') }));
       }
@@ -235,11 +244,12 @@ export function createConnection(initialSource: SourceConfig, onSourcePage: () =
     }
   };
 
-  const connect = (cfg: SourceConfig, request: ConnectRequest) => run(cfg, request, begin());
+  const connect = (cfg: SourceConfig, request: ConnectRequest) => run(cfg, request, begin(), permit(cfg, request));
 
   const select = async (entry: SourceConfig, request: ConnectRequest) => {
     // Loading secrets is also part of this selection: a slower load must not replace a newer choice.
     const selection = begin();
+    const permission = permit(entry, request);
     update({
       pendingSource: entry,
       switchSeq: store.get().switchSeq + 1,
@@ -249,7 +259,7 @@ export function createConnection(initialSource: SourceConfig, onSourcePage: () =
       const cfg = await withSecrets(entry);
       if (generation.current !== selection) return null;
       update({ pendingSource: cfg });
-      return await run(cfg, request, selection);
+      return await run(cfg, request, selection, permission);
     } catch (error) {
       if (generation.current === selection) update({ phase: { status: 'failed', error: describeError(error) } });
       return null;

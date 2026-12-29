@@ -48,7 +48,11 @@ export function DiagnosePanel(props: { error: string | null }) {
         </button>
         <span class="hint">{running ? progress : t('diag.hint')}</span>
       </div>
-      {failed && <div class="alert error">{failed}</div>}
+      {failed && (
+        <div role="alert" class="alert error">
+          {failed}
+        </div>
+      )}
       {report && (
         <div class="diagnose-report">
           {report.allReadable ? (

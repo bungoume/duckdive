@@ -291,6 +291,8 @@ export function Chart(props: {
       return;
     }
     el.replaceChildren(plot);
+    // its many unlabelled parts mean nothing when read out; the box around it carries the name
+    chartSvg()?.setAttribute('aria-hidden', 'true');
     model.current = {
       plot: plot as unknown as typeof model.current.plot,
       stacked,
@@ -534,7 +536,7 @@ export function Chart(props: {
               : 'default',
       }}
     >
-      <div ref={ref} />
+      <div ref={ref} role="group" aria-label={props.metrics.map(metricLabel).join(', ')} />
       {brush && (
         <div
           class="brush"

@@ -42,7 +42,7 @@ pnpm run icons          # regenerates icons and store images from assets/logo.sv
 pnpm run build:e2e      # Chrome build with the test hooks and localhost allowed
 ```
 
-`package.json#packageManager` pins the pnpm version and the hash of its tarball, so `pnpm` resolves to that exact release through Corepack (0.34.7 or newer for pnpm 12) or pnpm's own version management. `pnpm-workspace.yaml` sets a 3-day cooldown (`minimumReleaseAge`) for dependencies, including transitive ones. Explicitly approved packages can bypass it through `minimumReleaseAgeExclude`; currently only `@duckdb/duckdb-wasm` is exempt. `pnpm-lock.yaml` pins every package by its integrity hash. pnpm also refuses a release whose publish evidence is weaker than an earlier one (`trustPolicy: no-downgrade`). `.github/SECURITY.md` describes how to report a vulnerability. `.github/renovate.json` opens update PRs with the same 3-day cooldown and a matching exception for DuckDB (Wasm and CLI) and keeps the GitHub Actions pinned to commit SHAs. Every push and pull request is scanned: CodeQL with the extended query suite, gitleaks for committed secrets, OSV against the lock file, Semgrep's pattern rules, and a dependency review of what the pull request adds; actionlint and zizmor check the workflows themselves.
+`package.json#packageManager` pins the pnpm version and the hash of its tarball, so `pnpm` resolves to that exact release through Corepack (0.34.7 or newer for pnpm 12) or pnpm's own version management. `pnpm-workspace.yaml` sets a 3-day cooldown (`minimumReleaseAge`) for dependencies, including transitive ones. Explicitly approved packages can bypass it through `minimumReleaseAgeExclude`; currently only `@duckdb/duckdb-wasm` is exempt. `pnpm-lock.yaml` pins every package by its integrity hash. pnpm also refuses a release whose publish evidence is weaker than an earlier one (`trustPolicy: no-downgrade`). `.github/SECURITY.md` describes how to report a vulnerability. `.github/renovate.json` opens update PRs with the same 3-day cooldown and a matching exception for DuckDB (Wasm and CLI) and keeps the GitHub Actions pinned to commit SHAs. Every push and pull request is scanned: CodeQL with the extended query suite, gitleaks for committed secrets, OSV against the lock file, Semgrep's pattern rules, and a dependency review of what the pull request adds; arbitre and zizmor check the workflows themselves.
 
 To install an unpacked build, select the directory for that browser:
 
@@ -58,9 +58,9 @@ The Chrome extension ID is `kohchgcbcmdcoondpjoiaccfkhadkpki`. Its development m
 
 Commits on `main` follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/). `feat` becomes an Added entry and moves the minor version; `fix`, `perf` and `refactor`/`build`/`ci` become Fixed, Performance and Internal and move the patch; `chore`, `docs`, `test`, `style` and `revert` are left out of the changelog and release nothing, which is where Renovate's dependency updates go. A fix for something introduced since the last release never reached anyone, so it is a `chore`. An entry is one line saying what changed; what a feature is for belongs in this file.
 
-release-please keeps one pull request open and rewrites it on every push to `main` with the next version, the new `CHANGELOG.md` section and the release notes. Nothing is published until that pull request is merged; merging it is the release.
+release-please keeps one pull request open and rewrites it on every push to `main` with the next version, the new `CHANGELOG.md` section and the release notes. Nothing is published until that pull request is merged; merging it is the release. GitHub runs the checks of a pull request made by a workflow only after somebody with write access presses "Approve workflows to run" on it, and the checks are required, so do that right before merging.
 
-`.github/workflows/release.yml` then tags the version, creates a GitHub Release with the changelog section as its notes, and attaches the Chrome, Firefox and Edge zips built by `pnpm run pack`. Those packages go to their respective stores by hand. The version is written by release-please into `package.json` (it becomes every manifest's `version`) and `.github/release-please-manifest.json`; no version is edited and no tag is pushed by hand. Tags and published releases are never moved or rewritten; a mistake is fixed by the next version.
+`.github/workflows/release.yml` then tags the version, creates a draft GitHub Release with the changelog section as its notes, attaches the Chrome, Firefox and Edge zips built by `pnpm run pack`, and publishes it. Each zip has a build attestation: `gh attestation verify <zip> --repo bungoume/duckdive` shows the commit and workflow it came from. Those packages go to their respective stores by hand. The version is written by release-please into `package.json` (it becomes every manifest's `version`) and `.github/release-please-manifest.json`; no version is edited and no tag is pushed by hand. Tags and published releases are never moved or rewritten; a mistake is fixed by the next version.
 
 ## Languages
 
@@ -155,7 +155,7 @@ Field names are part of a saved search, visualization or dashboard, so those do 
 
 Gzip files cannot be read partially, so each `.gz` object is fetched in full. Narrow the date range, or convert to hourly Parquet with `scripts/alb-to-parquet.sh` (DuckDB CLI only).
 
-AWS log delivery sometimes writes gzip files as several concatenated members. DuckDB reads only part of such a file: it continues into the next member only when the read that filled its buffer was a full one, and otherwise ends the file at the member boundary without an error, so rows go missing silently. The diagnose report on the Data source page names the members of a file it is given. Convert wide ranges of such logs to Parquet (`scripts/alb-to-parquet.sh`) to avoid the problem entirely.
+AWS log delivery sometimes writes gzip files as several concatenated members. They are read completely since DuckDB 2.0; version 1.5 could end a file at a member boundary without an error, so older releases of this extension may show fewer rows for them. The diagnose report on the Data source page names the members of a file it is given.
 
 ### Large listings
 
@@ -194,7 +194,7 @@ The query bar uses Lucene syntax.
 
 Field names are suggested while you type (Tab inserts the highlighted one) and an empty query box lists the last twenty queries run in this browser (`localStorage`, key `ddv.queryHistory`). Outside of a form control, `/` focuses the query box and `[` / `]` move the time range by its own length. Special characters are escaped with `\`. `term~2` and `term^3` are accepted and ignored. Struct columns are addressed with dots (`geo.country`); JSON columns are sampled for keys and exposed the same way (`extra.user_id`). "show SQL" displays the generated statement.
 
-Filters of the type "custom SQL" run verbatim inside DuckDB. Because the URL carries the filters, a link from someone else could contain SQL that reads this extension's S3 credentials or reaches the network; such filters are restored disabled and marked with ⚠ until you open them, read the SQL and enable them. A quarantined filter is labelled with its own statement, never with the name the link gave it, and the menu shows the statement next to the button that enables it (SQL written or reviewed in this browser is remembered in `localStorage`, key `ddv.trustedSql`).
+Filters of the type "custom SQL" run verbatim inside DuckDB. Because the URL carries the filters, a link from someone else could contain SQL that reads this extension's S3 credentials; such filters are restored disabled and marked with ⚠ until you open them, read the SQL and enable them. A quarantined filter is labelled with its own statement, never with the name the link gave it, and the menu shows the statement next to the button that enables it (SQL written or reviewed in this browser is remembered in `localStorage`, key `ddv.trustedSql`).
 
 ## Export
 
@@ -254,7 +254,7 @@ On Discover, **Difference analysis** compares the selected time range with the i
 
 ## SQL page
 
-The SQL page runs one statement against the view `src`, which holds the connected source with the columns the field sidebar shows (struct members are addressed with dots inside quotes, `"http"."status"`; JSON columns with `json_extract_string`). "Current search" turns the query, filters and time range of the other pages into a statement to start from, and the result can be downloaded as CSV, JSON Lines or Parquet. The statement and the last twenty that ran are kept in this browser (`localStorage`, keys `ddv.sql` and `ddv.sqlHistory`), never in the URL. Everything a statement can do, it does inside this browser: the memory limit of DuckDB-Wasm applies, and there is nothing that a statement could send anywhere.
+The SQL page runs one statement against the view `src`, which holds the connected source with the columns the field sidebar shows (struct members are addressed with dots inside quotes, `"http"."status"`; JSON columns with `json_extract_string`). "Current search" turns the query, filters and time range of the other pages into a statement to start from, and the result can be downloaded as CSV, JSON Lines or Parquet. The statement and the last twenty that ran are kept in this browser (`localStorage`, keys `ddv.sql` and `ddv.sqlHistory`), never in the URL. Everything a statement can do, it does inside this browser: the memory limit of DuckDB-Wasm applies, and a statement can only read from the connected source; requests to any other address are refused (see Range cache). The page keeps the first 10,000 rows and stops the statement there; a download runs it again and contains every row.
 
 ## Sharing a view
 
@@ -262,7 +262,7 @@ The SQL page runs one statement against the view `src`, which holds the connecte
 
 ## Range cache
 
-`src/worker/duckdb-cache-worker.ts` wraps the duckdb-wasm worker and replaces its `XMLHttpRequest`; the page controls the cache over a `MessagePort` handed to the worker as its first message (`src/cache.ts`). Range requests are aligned to chunks (1 MB by default) and stored in one append-only file in OPFS with a JSON index. Chunks are dropped when the object's ETag changes. The cached data is kept within a size limit (4 GB by default, chosen under Local range cache): beyond it whole files are dropped, least recently used first, down to 80 % of the limit, and the slab file is compacted when the dropped chunks make up a fifth of it. Presigned-URL parameters are excluded from the cache key. DuckDB extensions are cached too, so later starts work offline. One tab owns the cache (a Web Lock) and writes; a browser with shared access handles lets another tab open the same slab read-only and serve cached chunks. Other browsers run the second tab uncached.
+`src/worker/duckdb-cache-worker.ts` wraps the duckdb-wasm worker and replaces its `XMLHttpRequest`; the page controls the cache over a `MessagePort` handed to the worker as its first message (`src/cache.ts`). Range requests are aligned to chunks (1 MB by default) and stored in one append-only file in OPFS with a JSON index. Chunks are dropped when the object's ETag changes. The cached data is kept within a size limit (4 GB by default, chosen under Local range cache): beyond it whole files are dropped, least recently used first, down to 80 % of the limit, and the slab file is compacted when the dropped chunks make up a fifth of it. Presigned-URL parameters are excluded from the cache key. The same place decides what DuckDB may request at all: the bucket of an `s3://` source, the directory of an `https://` one, and nothing for local files and the demo, so SQL cannot carry data or credentials to another address. DuckDB and its extensions (icu, json, parquet) come with the package, so no code is downloaded and the app starts offline. One tab owns the cache (a Web Lock) and writes; a browser with shared access handles lets another tab open the same slab read-only and serve cached chunks. Other browsers run the second tab uncached.
 
 duckdb-wasm downloads whole HTTP files by default. `src/duck.ts` opens the database with `reliableHeadRequests: true` and `allowFullHTTPReads: false` to force range reads.
 
@@ -276,12 +276,14 @@ pnpm run test:coverage # the same with a coverage report (coverage/index.html)
 pnpm run lint          # eslint + prettier --check   (pnpm run format rewrites)
 pnpm run build:e2e     # the e2e build alone (VITE_DDV_DEBUG=1, http://localhost/* allowed)
 node e2e/smoke.mjs     # Discover and Visualize on the demo dataset
+node e2e/accessibility.mjs # axe-core (WCAG 2.2 AA) on every page, in both themes
 node e2e/cache.mjs     # permissions, OPFS persistence, SigV4 and STS against a local range server
+pnpm run build:e2e:firefox && node e2e/firefox.mjs # the Firefox build in the Firefox of this machine
 ```
 
-The unit tests in `test/` run in Node against the pure modules (with Web Storage and `location` stubbed in `test/setup.ts`); the Playwright suites cover DuckDB and the Chrome build. `.github/workflows/ci.yml` runs the same steps on every push and pull request.
+The unit tests in `test/` run in Node against the pure modules (with Web Storage and `location` stubbed in `test/setup.ts`); those in `test/components/` render the pages with happy-dom and stand-ins for the queries. The Playwright suites cover DuckDB and the Chrome build; `e2e/firefox.mjs` covers what differs in Firefox (host permissions, worker, OPFS cache) and drives it over WebDriver BiDi, because Playwright cannot install extensions there. `FIREFOX` names another binary. `.github/workflows/ci.yml` runs the same steps on every push and pull request.
 
-DuckDB CLI 2.0.0 generates the cache E2E fixtures. The browser uses DuckDB 1.5.6 through DuckDB-Wasm `1.33.1-dev65.0`; its npm version is independent of the engine version. The newer `1.33.1-dev110.0` build reports `v2.0.0-dev88614` and cannot load the official JSON/Parquet extensions ([upstream issue #2290](https://github.com/duckdb/duckdb-wasm/issues/2290)), so the Wasm 2.0 update is deferred until a corrected build is available. The cache E2E suite verifies Parquet compatibility between the CLI and the browser directly. TypeScript stays on 6.0.3 until `typescript-eslint` supports TypeScript 7.
+DuckDB CLI 2.0.0 generates the cache E2E fixtures. The browser uses DuckDB 2.0.1 through DuckDB-Wasm `1.33.1-dev136.0`; its npm version is independent of the engine version, and DuckDB-Wasm has no stable npm release for DuckDB 2.0 yet ([upstream issue #2334](https://github.com/duckdb/duckdb-wasm/issues/2334)). `scripts/prepare-duckdb.mjs` pins the DuckDB extensions of that engine version by sha256; change its version and hashes together with `@duckdb/duckdb-wasm`. The cache E2E suite verifies Parquet compatibility between the CLI and the browser directly. TypeScript stays on 6.0.3 until `typescript-eslint` supports TypeScript 7. After a change of the engine version, `node scripts/update-duckdb-licenses.mjs v<version>` collects the licenses of what is compiled into it; the build stops until that is done.
 
 `e2e/cache.mjs` needs the `duckdb` CLI to generate fixtures; `SECTIONS=cache-limit,templates node e2e/cache.mjs` runs only the named sections while working on one of them; the S3 sections expect the keys that `s3-static-keys` enters, so the full run is the reference. Both use Playwright's headless Chromium with the built extension loaded and drive the app through `window.__ddv`, hooks that exist only in dev builds and in builds made with `VITE_DDV_DEBUG=1` (`src/debug.ts`); a store build publishes nothing on the page. The tests assert English text, so `e2e/ext-context.mjs` pins the UI language to English before the page loads; set `DDV_LANG=ja` (or another language id) to run `pnpm run screenshots` (after `pnpm run build:e2e`) in that language.
 
@@ -313,16 +315,17 @@ src/state.ts, stateCodec.ts        view models/defaults; validation of restored 
 src/urlState.ts, savedViews.ts     URL serialization; saved chart persistence
 src/sources.ts                     source settings, wire format and history
 src/store.ts, errors.ts            store helper behind useSettings / useLang; error text
+src/localStore.ts                  writes to localStorage and notices when one fails
 src/trust.ts, debug.ts             custom-SQL trust list; test hooks (e2e builds only)
-test/                              vitest unit tests for the pure modules
-scripts/                           duckdb-wasm bundling, icons, packaging, ALB to Parquet
+test/                              vitest unit tests for the pure modules and the components
+scripts/                           DuckDB and extension bundling, icons, packaging, ALB to Parquet
 docs/                              IAM examples, privacy policy, README images
 e2e/                               Playwright tests and the local range server
 ```
 
 `connection.ts` owns connection attempts, cancellation and large-source confirmation. A new attempt invalidates the previous one, including any outstanding secret load or confirmation. `useConnect` subscribes to that state and translates UI changes into connection requests.
 
-`sourceSession.ts` validates a private candidate view while reserving the database queue, then publishes the view and connection state together. A failed candidate restores the previous view and S3 settings. Local file registrations belong to a session, so equal file names cannot overwrite the active source. `fieldSemantics.ts` binds numeric measurements and their units once; search, sort and aggregation consume the same field expressions.
+`sourceSession.ts` validates a private candidate view while reserving the database queue, then publishes the view and connection state together. The addresses DuckDB may request and the S3 credentials change with it. A failed candidate restores the previous view, addresses and S3 settings. Local file registrations belong to a session, so equal file names cannot overwrite the active source. `fieldSemantics.ts` binds numeric measurements and their units once; search, sort and aggregation consume the same field expressions.
 
 A search captures one `TimeContext` (current instant, time zone and first day of the week). File selection, SQL filters and comparison periods share it. `queryPlans.ts` builds SQL and decodes rows; `queries.ts` executes the plans. Each main query view owns a `QueryScope`: replacing or unmounting it cancels its work, including SQL still waiting in the database queue.
 

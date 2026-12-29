@@ -1,5 +1,6 @@
 import type { SavedVis, SavedSearch } from './state';
 import { isStr, isObj, restoreSearch, sanitizeDiscover, sanitizeVis } from './stateCodec';
+import { saveLocal } from './localStore';
 import { createStore } from './store';
 import { restoreViewSchema } from './viewSchema';
 
@@ -33,12 +34,18 @@ export function loadSavedVis(): SavedVis[] {
 }
 
 export function storeSavedVis(list: SavedVis[]) {
-  try {
-    localStorage.setItem(LS_VIS, JSON.stringify({ version: 1, items: list }));
-  } catch {
-    /* ignore */
-  }
+  saveLocal(LS_VIS, JSON.stringify({ version: 1, items: list }));
   savedVisRevision.set(savedVisRevision.get() + 1);
+}
+
+/**
+ * Change the list as it is stored now, not as the page read it: another tab may have saved
+ * something in the meantime. Returns the new list.
+ */
+export function changeSavedVis(change: (list: SavedVis[]) => SavedVis[]): SavedVis[] {
+  const list = change(loadSavedVis());
+  storeSavedVis(list);
+  return list;
 }
 
 const LS_SEARCHES = 'ddv.savedSearches';
@@ -63,9 +70,18 @@ export function loadSavedSearches(): SavedSearch[] {
 }
 
 export function storeSavedSearches(list: SavedSearch[]) {
-  try {
-    localStorage.setItem(LS_SEARCHES, JSON.stringify({ version: 1, items: list }));
-  } catch {
-    /* ignore */
-  }
+  saveLocal(LS_SEARCHES, JSON.stringify({ version: 1, items: list }));
+}
+
+/** Like changeSavedVis. */
+export function changeSavedSearches(change: (list: SavedSearch[]) => SavedSearch[]): SavedSearch[] {
+  const list = change(loadSavedSearches());
+  storeSavedSearches(list);
+  return list;
+}
+
+/** Put `item` in the place of the entry with its title, which keeps its id and stays on the dashboard, or at the end. */
+export function withSaved<T extends { id: string; title: string }>(list: T[], item: T): T[] {
+  const existing = list.find((s) => s.title === item.title);
+  return existing ? list.map((s) => (s === existing ? { ...s, ...item, id: s.id } : s)) : [...list, item];
 }

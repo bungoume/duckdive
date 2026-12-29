@@ -92,7 +92,11 @@ export function LocalSection(props: {
         </div>
       )}
       {remembered.length > 0 && <div class="alert info">{t('ds.local.remembered', { names: shown(remembered) })}</div>}
-      {error && <div class="alert error">{error}</div>}
+      {error && (
+        <div role="alert" class="alert error">
+          {error}
+        </div>
+      )}
       <label class="row hint mt6">
         {t('common.format')}
         <select

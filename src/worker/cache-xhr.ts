@@ -1,8 +1,9 @@
-import { hexHead, isDataUrl, isExtensionUrl, type HeaderMap, type NativeResult } from './cache-util';
+import { hexHead, isDataUrl, originOf, type HeaderMap, type NativeResult } from './cache-util';
 import { RequestFailed, HEAD_TIMEOUT_MS, CHUNK_TIMEOUT_MS, WHOLE_FILE_TIMEOUT_MS } from './cache-network';
 import type { CacheLogEntry as LogEntry } from '../cacheProtocol';
 
 interface CacheBackend {
+  allowed(url: string): boolean;
   available(): boolean;
   handle(method: string, url: string, headers: HeaderMap): NativeResult;
   log(entry: Omit<LogEntry, 't'>): LogEntry;
@@ -55,7 +56,7 @@ export function createCachingXHR(NativeXHR: typeof XMLHttpRequest, origin: strin
       if (!cache.available() || this.isAsync) return false;
       if (!isDataUrl(this.url, origin)) return false;
       if (this.method === 'HEAD') return true;
-      if (this.method === 'GET' && (this.reqHeaders['range'] || isExtensionUrl(this.url))) return true;
+      if (this.method === 'GET' && this.reqHeaders['range']) return true;
       return false;
     }
 
@@ -75,6 +76,12 @@ export function createCachingXHR(NativeXHR: typeof XMLHttpRequest, origin: strin
     }
 
     send(body: unknown) {
+      if (!cache.allowed(this.url)) {
+        // the origin only: whatever a statement put into the rest must not end up in a bug report
+        const host = originOf(this.url);
+        cache.log({ method: this.method, url: host, range: null, outcome: 'blocked' });
+        throw new Error(`Blocked: ${host} is not part of the connected source`);
+      }
       if (!this.cacheable()) {
         const entry = cache.log({
           method: this.method,

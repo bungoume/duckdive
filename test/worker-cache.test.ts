@@ -42,7 +42,6 @@ async function bootCache(
         chunks: [[0, 0, 4, checksum(disk.subarray(0, 4))]],
       },
     },
-    ext: {},
     config: { enabled: true },
   };
   const dir = {
@@ -105,7 +104,8 @@ async function bootCache(
 }
 
 async function cachedRequest(status: number, body: string, etag: string) {
-  const { worker } = await bootCache(status, body, etag);
+  const { worker, control } = await bootCache(status, body, etag);
+  await control({ type: 'allow', prefixes: ['https://logs.example.com/'] });
   const url = 'https://logs.example.com/data';
   const xhr = new worker.XMLHttpRequest();
   xhr.open('GET', url, false);
@@ -129,10 +129,6 @@ describe('cache index validation', () => {
     {
       name: 'invalid chunk size',
       change: (index: Record<string, unknown>) => ({ ...index, config: { chunkSize: 0 } }),
-    },
-    {
-      name: 'invalid extension metadata',
-      change: (index: Record<string, unknown>) => ({ ...index, ext: { url: null } }),
     },
   ])('restarts an invalid cache without disabling OPFS: $name', async ({ change }) => {
     const { control, slab } = await bootCache(206, 'BBBBBBBB', 'new', false, change);
@@ -189,6 +185,7 @@ describe('single-file cache budget', () => {
     'serves complete responses within a %i-byte cache budget (0 is unlimited)',
     async (maxBytes) => {
       const { worker, control } = await bootCache(206, 'AAAABBBB', 'old');
+      await control({ type: 'allow', prefixes: ['https://logs.example.com/'] });
       await control({ type: 'config', config: { maxBytes } });
       const read = () => {
         const xhr = new worker.XMLHttpRequest();

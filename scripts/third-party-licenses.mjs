@@ -1,5 +1,6 @@
 // Collect the LICENSE texts of every production dependency (the code that ends up in dist/)
-// into public/THIRD_PARTY_LICENSES.txt so the packaged extension carries the required notices.
+// into public/THIRD_PARTY_LICENSES.txt so the packaged extension carries the required notices,
+// followed by those of what is compiled into DuckDB (scripts/duckdb-licenses.txt).
 import { execSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -44,6 +45,12 @@ for (const dir of paths) {
   });
 }
 
+// scripts/prepare-duckdb.mjs has put the engine's extensions into a directory named after its version
+const duckdbVersion = readdirSync(`${root}public/duckdb/extensions`).join();
+const duckdb = readFileSync(`${root}scripts/duckdb-licenses.txt`, 'utf8').trim();
+if (!duckdb.split('\n', 1)[0].includes(`DuckDB ${duckdbVersion} `))
+  throw new Error(`scripts/duckdb-licenses.txt is outdated: node scripts/update-duckdb-licenses.mjs ${duckdbVersion}`);
+
 const entries = [...seen.values()].sort((a, b) => a.name.localeCompare(b.name));
 const out = [
   'Duckdive bundles the following third-party packages. Their license texts are reproduced below.',
@@ -57,6 +64,8 @@ const out = [
     e.text ?? '(license text not included in the package; see the package homepage)',
     '',
   ]),
+  duckdb,
+  '',
 ].join('\n');
 mkdirSync(`${root}public`, { recursive: true });
 writeFileSync(`${root}public/THIRD_PARTY_LICENSES.txt`, out);

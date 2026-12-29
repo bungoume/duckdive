@@ -31,6 +31,7 @@ export const zh_CN: Messages = {
   'app.error.timeout': '{what} 在 {seconds} 秒内没有响应',
   'app.crashed': '出现问题：{error}',
   'app.reload': '重新加载',
+  'app.saveFailed': '无法在此浏览器中保存更改（存储空间可能已满），重新加载后这些更改将丢失。',
   'app.creds.refreshFailed': '无法刷新临时 AWS 凭证:{error}。凭证过期后查询将失败;请在“数据源”页面重新登录。',
   'app.large.files': '{n} 个文件',
   'app.large.text':
@@ -78,6 +79,7 @@ export const zh_CN: Messages = {
   'settings.backup.restore': '从备份恢复…',
   'settings.backup.restored': '已恢复 {n} 项，正在重新加载…',
   'settings.backup.invalid': '不是 Duckdive 备份：{error}',
+  'settings.backup.failed': '无法保存备份内容，因此未恢复任何数据：{error}',
   'settings.error.json': 'JSON 无效：{error}',
   'settings.error.tz': '未知时区：{value}',
   'settings.error.scaled': '每一项必须是 [ISO 8601 时长, 模式]，例如 ["PT1H", "MM-DD HH:mm"]',
@@ -86,6 +88,7 @@ export const zh_CN: Messages = {
 
   // ---- common ----
   'common.cancel': '取消',
+  'common.close': '关闭',
   'common.save': '保存',
   'common.delete': '删除',
   'common.remove': '移除',
@@ -266,6 +269,7 @@ export const zh_CN: Messages = {
   'exp.rows': '行数（上限）',
   'exp.hint.columns': '导出时间列和已选列，顺序与表格相同。',
   'exp.hint.all': '导出数据源的全部列，顺序与表格相同。添加列后只导出这些列。',
+  'exp.hint.csv': '以 = + - 或 @ 开头的日志值，在电子表格软件中打开 CSV 时可能会作为公式执行。请将此类列按文本导入。',
   'exp.download': '下载',
   'exp.running': '正在导出…',
 
@@ -278,6 +282,7 @@ export const zh_CN: Messages = {
   'share.hintNoSource': '本地文件无法随链接传递，接收者需要自行选择。',
 
   // ---- SQL page ----
+  'sql.statement': 'SQL 语句',
   'sql.run': '运行',
   'sql.running': '运行中…',
   'sql.currentSearch': '当前搜索条件',
@@ -289,6 +294,7 @@ export const zh_CN: Messages = {
   'sql.previewLimit': '预览最多显示 10,000 行或 16 MB。请添加 LIMIT 或下载完整结果。',
   'sql.rows': '{n} 行 · {ms} ms',
   'sql.showAll': '显示全部 {n} 行',
+  'sql.truncated': '仅显示前 {n} 行。下载的文件包含所有行。',
 
   // ---- dashboard ----
   'dash.hint': '按上方的搜索条件和时间范围展示已保存的可视化；点击图表会对全部图表进行筛选或缩放。',
@@ -518,6 +524,7 @@ export const zh_CN: Messages = {
   'tp.invalid': '时间范围无效。请输入有效日期，开始时间不能晚于结束时间。',
   'tp.quick': '快速选择',
   'tp.last': '最近',
+  'tp.unit': '单位',
   'tp.unit.s': '秒',
   'tp.unit.m': '分钟',
   'tp.unit.h': '小时',

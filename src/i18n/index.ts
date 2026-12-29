@@ -6,6 +6,7 @@
 // and can be switched from the header; the choice lives in localStorage like the other settings.
 
 import type { ComponentChildren } from 'preact';
+import { saveLocal } from '../localStore';
 import { createStore, useStore } from '../store';
 import { webext } from '../webext';
 import { en } from './en';
@@ -79,11 +80,7 @@ export const getLang = lang.get;
 
 export function setLang(l: Lang) {
   if (l === lang.get()) return;
-  try {
-    localStorage.setItem(LS_LANG, l);
-  } catch {
-    /* ignore */
-  }
+  saveLocal(LS_LANG, l);
   applyHtmlLang(l);
   lang.set(l);
 }

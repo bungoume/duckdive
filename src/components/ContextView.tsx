@@ -78,7 +78,11 @@ export function ContextView(props: {
   return (
     <div class="context-view">
       <p class="hint">{t('doc.context.hint')}</p>
-      {error && <div class="alert error">{error}</div>}
+      {error && (
+        <div role="alert" class="alert error">
+          {error}
+        </div>
+      )}
       {rows && (
         <>
           <button class="btn small" onClick={() => setBefore(before + STEP)}>

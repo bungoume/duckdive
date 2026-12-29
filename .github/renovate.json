@@ -50,9 +50,25 @@
       "automerge": true
     },
     {
+      "description": "A commit of a branch has no release timestamp, so the cooldown would leave the semgrep rules pending forever.",
+      "matchDatasources": ["git-refs"],
+      "minimumReleaseAge": null
+    },
+    {
       "description": "Explicitly approved DuckDB updates may bypass the base 3-day cooldown. Keep the npm exception in sync with pnpm-workspace.yaml; other libraries and transitive dependencies retain the cooldown.",
       "matchPackageNames": ["@duckdb/duckdb-wasm", "duckdb/duckdb"],
       "minimumReleaseAge": "0 days"
+    },
+    {
+      "description": "duckdb-wasm publishes its builds under the npm tag `next`; `latest` is far behind. Without this Renovate compares the build numbers as text, takes dev57 for newer than dev136 and proposes a downgrade.",
+      "matchPackageNames": ["@duckdb/duckdb-wasm"],
+      "followTag": "next"
+    },
+    {
+      "description": "`node@26` in the workflows is meant to be the newest Node 26; only a new major is an update.",
+      "matchManagers": ["github-actions"],
+      "matchDepNames": ["node"],
+      "rangeStrategy": "replace"
     }
   ],
   "semanticCommits": "enabled",
@@ -62,7 +78,7 @@
   "customManagers": [
     {
       "customType": "regex",
-      "description": "CLI tools pinned in a workflow as an adjacent `<TOOL>_VERSION` / `<TOOL>_SHA256` pair below a `# renovate:` comment (duckdb, gitleaks, actionlint, zizmor): the release tag and the sha256 of the asset are refreshed together.",
+      "description": "CLI tools pinned in a workflow as an adjacent `<TOOL>_VERSION` / `<TOOL>_SHA256` pair below a `# renovate:` comment (duckdb, gitleaks, arbitre, zizmor): the release tag and the sha256 of the asset are refreshed together.",
       "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
       "matchStrings": [
         "# renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>\\S+)\\s+[A-Z_]+_VERSION: '(?<currentValue>[^']+)'\\s+[A-Z_]+_SHA256: '(?<currentDigest>[0-9a-f]{64})'"
@@ -77,6 +93,22 @@
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+SEMGREP_IMAGE: '[^:]+:(?<currentValue>[\\d.]+)@(?<currentDigest>sha256:[0-9a-f]+)'"
       ],
       "versioningTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "The semgrep rules, pinned to a commit of the branch their repository releases from.",
+      "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>git-refs) depName=(?<depName>\\S+) branch=(?<currentValue>\\S+)\\s+[A-Z_]+_COMMIT: '(?<currentDigest>[0-9a-f]{40})'"
+      ]
+    },
+    {
+      "customType": "regex",
+      "description": "npm tools a workflow runs with `pnpm dlx`, pinned by version alone (addons-linter).",
+      "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>npm) depName=(?<depName>\\S+)\\s+[A-Z_]+_VERSION: '(?<currentValue>[^']+)'"
+      ]
     }
   ]
 }

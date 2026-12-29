@@ -35,9 +35,15 @@ const history = {
   },
 };
 
-Object.assign(globalThis, {
+const globals = {
   localStorage: new MemoryStorage(),
   sessionStorage: new MemoryStorage(),
   location: { hash: '', origin: 'http://localhost', href: 'http://localhost/' },
   history,
-});
+};
+// defined, not assigned: happy-dom (the component tests) has them as read-only properties
+for (const [name, value] of Object.entries(globals))
+  Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+
+// the tests assert English texts, whatever the language of the machine is
+localStorage.setItem('ddv.lang', 'en');

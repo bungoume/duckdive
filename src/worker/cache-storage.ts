@@ -1,4 +1,4 @@
-import { checksum, evictionPlan, hashName } from './cache-util';
+import { checksum, evictionPlan } from './cache-util';
 import type { CacheStats, CacheLogEntry } from '../cacheProtocol';
 
 interface FileMeta {
@@ -36,7 +36,6 @@ interface Index {
   slabSize?: number;
   wasted?: number;
   files: Record<string, FileMeta & { chunks?: [number, number, number, number?][] }>;
-  ext?: Record<string, { name: string; size: number }>;
   config?: { enabled?: boolean; chunkSize?: number; maxBytes?: number };
 }
 
@@ -82,12 +81,6 @@ function assertIndex(raw: unknown): asserts raw is Index {
     )
       throw new Error('Invalid cache index file');
   }
-  if (
-    raw.ext !== undefined &&
-    (!isRecord(raw.ext) ||
-      !Object.values(raw.ext).every((e) => isRecord(e) && typeof e.name === 'string' && isSize(e.size)))
-  )
-    throw new Error('Invalid cache index extensions');
 }
 
 function parseIndex(text: string): Index {
@@ -109,13 +102,6 @@ export function createCacheStorage(
   /** maxBytes: cached data allowed on disk (0 = no limit); beyond it whole files go, least recently used first */
   const config = { enabled: true, chunkSize: 1024 * 1024, maxBytes: 4 * 1024 * 1024 * 1024 };
   const files = new Map<string, CacheEntry>();
-  interface ExtEntry {
-    name: string;
-    size: number;
-    handle: FileSystemSyncAccessHandle | null;
-    opening: Promise<void> | null;
-  }
-  const extFiles = new Map<string, ExtEntry>();
   let root: FileSystemDirectoryHandle | null = null;
   let dir: FileSystemDirectoryHandle | null = null;
   let opfsError: string | null = null;
@@ -162,8 +148,9 @@ export function createCacheStorage(
           return;
         }
       }
-      // layout v1 kept one OPFS file per cached file; drop it
-      if (!readOnly) await dir.removeEntry('files', { recursive: true }).catch(() => undefined);
+      // left behind by older builds: one file per cached object, and downloaded DuckDB extensions
+      if (!readOnly)
+        for (const old of ['files', 'ext']) await dir.removeEntry(old, { recursive: true }).catch(() => undefined);
       let index: Index | null = null;
       try {
         const fh = await dir.getFileHandle('index.json');
@@ -186,11 +173,6 @@ export function createCacheStorage(
           for (const [i, off, len, sum] of meta.chunks ?? [])
             if (off + len <= slabSize) entry.chunks.set(i, { off, len, sum: sum ?? 0 });
           if (entry.chunks.size) files.set(meta.key, entry);
-        }
-        for (const [url, e] of Object.entries(index.ext ?? {})) {
-          const rec: ExtEntry = { name: e.name, size: e.size, handle: null, opening: null };
-          extFiles.set(url, rec);
-          void openExt(rec);
         }
       } else if (!readOnly) {
         slab.truncate(0);
@@ -301,23 +283,6 @@ export function createCacheStorage(
     };
   }
 
-  async function openExt(rec: ExtEntry): Promise<void> {
-    if (!dir || rec.handle) return;
-    if (rec.opening) return rec.opening;
-    rec.opening = (async () => {
-      try {
-        const extDir = await dir.getDirectoryHandle('ext', { create: true });
-        const fh = await extDir.getFileHandle(rec.name, { create: true });
-        rec.handle = await openShared(fh);
-      } catch (e) {
-        console.warn('[ddv-cache] failed to open extension cache', e);
-      } finally {
-        rec.opening = null;
-      }
-    })();
-    return rec.opening;
-  }
-
   /**
    * Save the index shortly after the last change. A steady stream of chunk writes would keep
    * postponing a plain debounce, and a tab that dies meanwhile leaves every chunk written since
@@ -338,8 +303,7 @@ export function createCacheStorage(
     if (indexSaveTimer) clearTimeout(indexSaveTimer);
     indexSaveTimer = null;
     indexDirtySince = 0;
-    const ext: NonNullable<Index['ext']> = {};
-    const index: Index = { version: INDEX_VERSION, slabSize, wasted, files: {}, ext, config: { ...config } };
+    const index: Index = { version: INDEX_VERSION, slabSize, wasted, files: {}, config: { ...config } };
     for (const [k, e] of files) {
       if (!e.chunks.size) continue;
       const chunks: [number, number, number, number?][] = [];
@@ -355,7 +319,6 @@ export function createCacheStorage(
         chunks,
       };
     }
-    for (const [url, e] of extFiles) ext[url] = { name: e.name, size: e.size };
     try {
       const fh = await dir.getFileHandle('index.json', { create: true });
       const w = await fh.createWritable();
@@ -514,13 +477,6 @@ export function createCacheStorage(
     } catch (e) {
       console.warn('[ddv-cache] clear failed', e);
     }
-    for (const [, e] of extFiles) e.handle?.close();
-    extFiles.clear();
-    try {
-      await dir?.removeEntry('ext', { recursive: true });
-    } catch {
-      /* ignore */
-    }
     await saveIndex();
   }
 
@@ -597,29 +553,6 @@ export function createCacheStorage(
     }
   }
 
-  function readExtension(url: string): Uint8Array | null {
-    const rec = extFiles.get(url);
-    if (!rec?.handle || rec.size <= 0 || rec.handle.getSize() !== rec.size) return null;
-    const bytes = new Uint8Array(rec.size);
-    return rec.handle.read(bytes, { at: 0 }) === rec.size ? bytes : null;
-  }
-  async function writeExtension(url: string, body: ArrayBuffer): Promise<void> {
-    if (!dir || readOnly) return;
-    const bytes = new Uint8Array(body.slice(0));
-    const target = extFiles.get(url) ?? { name: hashName(url) + '.wasm', size: 0, handle: null, opening: null };
-    extFiles.set(url, target);
-    try {
-      await openExt(target);
-      if (!target.handle) return;
-      target.handle.truncate(0);
-      target.handle.write(bytes, { at: 0 });
-      target.handle.flush();
-      target.size = bytes.byteLength;
-      scheduleSaveIndex();
-    } catch (error) {
-      console.warn('[ddv-cache] extension cache write failed', error);
-    }
-  }
   return {
     config,
     files,
@@ -636,8 +569,6 @@ export function createCacheStorage(
     purgeEntry,
     compact,
     clearAll,
-    readExtension,
-    writeExtension,
     get opfsError() {
       return opfsError;
     },

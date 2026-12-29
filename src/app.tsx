@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { t, tx, useLang } from './i18n';
 import { useSettings } from './settings';
+import { useStore } from './store';
 import { Dashboard } from './components/Dashboard';
 import { DataSource } from './components/DataSource';
 import { Discover } from './components/Discover';
@@ -11,6 +12,7 @@ import { Settings } from './components/Settings';
 import { fmtBytes } from './cache';
 import { resolveRange, timeContext } from './datemath';
 import { expose } from './debug';
+import { saveFailed } from './localStore';
 import { timeExprFor, type Field } from './fields';
 import { useAutoRefresh } from './hooks/useAutoRefresh';
 import { useConnect } from './hooks/useConnect';
@@ -20,10 +22,13 @@ import { describeSource, sourceKey } from './sources';
 import { DEFAULT_VIS, type VisState, type AppPage, type UrlState } from './state';
 import { readLinkSource, readUrlState, shareLink, syncUrlStateFromLocation, writeUrlState } from './urlState';
 
+const NAV_PAGES: AppPage[] = ['discover', 'visualize', 'dashboard', 'sql', 'source', 'settings'];
+
 export function App() {
   // Re-render the whole tree when the UI language changes (every t() call reads the current one).
   useLang();
   const settings = useSettings();
+  const unsaved = useStore(saveFailed);
   const [url, setUrl] = useState<UrlState>(() => readUrlState());
   // the data source a shared link carries: read before the first writeUrlState drops it from the hash
   const [linkSource] = useState(() => readLinkSource());
@@ -152,24 +157,17 @@ export function App() {
           <span>Duckdive</span>
         </div>
         <nav>
-          <button class={page === 'discover' ? 'active' : ''} onClick={() => setPage('discover')} disabled={noSource}>
-            {t('app.nav.discover')}
-          </button>
-          <button class={page === 'visualize' ? 'active' : ''} onClick={() => setPage('visualize')} disabled={noSource}>
-            {t('app.nav.visualize')}
-          </button>
-          <button class={page === 'dashboard' ? 'active' : ''} onClick={() => setPage('dashboard')} disabled={noSource}>
-            {t('app.nav.dashboard')}
-          </button>
-          <button class={page === 'sql' ? 'active' : ''} onClick={() => setPage('sql')} disabled={noSource}>
-            {t('app.nav.sql')}
-          </button>
-          <button class={page === 'source' ? 'active' : ''} onClick={() => setPage('source')}>
-            {t('app.nav.source')}
-          </button>
-          <button class={page === 'settings' ? 'active' : ''} onClick={() => setPage('settings')}>
-            {t('app.nav.settings')}
-          </button>
+          {NAV_PAGES.map((p) => (
+            <button
+              key={p}
+              class={page === p ? 'active' : ''}
+              aria-current={page === p ? 'page' : undefined}
+              onClick={() => setPage(p)}
+              disabled={noSource && p !== 'source' && p !== 'settings'}
+            >
+              {t(`app.nav.${p}`)}
+            </button>
+          ))}
         </nav>
         <span class="spacer" />
         <ShareButton link={() => shareLink(url, source)} withSource={source.kind !== 'local'} disabled={!attached} />
@@ -196,7 +194,7 @@ export function App() {
             ))}
           </select>
         )}
-        <span class="status">
+        <span class="status" role="status" aria-busy={attaching}>
           <span class={'dot' + (initError || attachError ? ' err' : busy || attaching || !ready ? ' busy' : '')} />
           {!ready
             ? t('app.status.starting')
@@ -215,9 +213,21 @@ export function App() {
                 : t('app.status.noSource')}
         </span>
       </header>
-      {initError && <div class="alert error page">{t('app.failedToStart', { error: initError })}</div>}
+      {initError && (
+        <div role="alert" class="alert error page">
+          {t('app.failedToStart', { error: initError })}
+        </div>
+      )}
+      {unsaved && (
+        <div role="alert" class="alert warn banner save-failed">
+          <span class="text">{t('app.saveFailed')}</span>
+          <button class="btn small" onClick={() => saveFailed.set(false)}>
+            {t('common.close')}
+          </button>
+        </div>
+      )}
       {refreshError && page !== 'source' && (
-        <div class="alert warn banner creds-refresh">
+        <div role="alert" class="alert warn banner creds-refresh">
           <span class="text">{t('app.creds.refreshFailed', { error: refreshError })}</span>
           <button class="btn small primary" onClick={() => setPage('source')}>
             {t('app.nav.source')}
@@ -225,7 +235,7 @@ export function App() {
         </div>
       )}
       {linkOffer && ready && !attaching && (
-        <div class="alert warn banner link-source">
+        <div role="alert" class="alert warn banner link-source">
           <span class="text">
             {tx('app.link.text', {
               name: <b>{linkOffer.name || linkOffer.kind}</b>,
@@ -241,7 +251,7 @@ export function App() {
         </div>
       )}
       {largeConfirm && (
-        <div class="alert warn banner connect-confirm">
+        <div role="alert" class="alert warn banner connect-confirm">
           <span class="text">
             {tx('app.large.text', {
               files: <b>{t('app.large.files', { n: largeConfirm.info.files.toLocaleString() })}</b>,
@@ -258,7 +268,7 @@ export function App() {
         </div>
       )}
       {page !== 'source' && gate.status === 'blocked' && gate.estimate && (
-        <div class="alert warn banner download-gate">
+        <div role="alert" class="alert warn banner download-gate">
           <span class="text">
             {tx('app.gate.text', {
               files: <b>{t('app.gate.files', { n: gate.estimate.files.toLocaleString() })}</b>,
