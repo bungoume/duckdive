@@ -38,8 +38,8 @@ jobs:
       - name: Install arbitre
         env:
           # renovate: datasource=github-release-attachments depName=jdx/arbitre
-          ARBITRE_VERSION: 'v3.1.0'
-          ARBITRE_SHA256: '158fc62366da34cf3461e2b606ca64026c62bbc1c85b2e4b97d31a64ed9a13e9'
+          ARBITRE_VERSION: 'v3.2.0'
+          ARBITRE_SHA256: '6773f6aa86ec80d1a613f2b5e27e93ba54100581e36499bdffa4df9325d055f3'
         run: |
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/arbitre.tar.gz" \
             "https://github.com/jdx/arbitre/releases/download/${ARBITRE_VERSION}/arbitre_${ARBITRE_VERSION#v}_linux_amd64.tar.gz"
