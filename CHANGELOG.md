@@ -2,6 +2,121 @@
 
 All notable changes to Duckdive. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.0](https://github.com/bungoume/duckdive/compare/v0.2.0...v0.3.0) (2026-12-30)
+
+
+### Added
+
+* a fixed log layout can be read under the OpenTelemetry field names ([15ae217](https://github.com/bungoume/duckdive/commit/15ae2175f7b4c7bd9941543ca1357ea43b846e58))
+* add CloudFront analysis with error and cache hit rates ([29cb1b4](https://github.com/bungoume/duckdive/commit/29cb1b47ddf2a7b435facbf074e697b5d5a046a4))
+* add CloudTrail analysis and important operation drill-down ([721fae9](https://github.com/bungoume/duckdive/commit/721fae9384535b712179f41b5645d1b7f11d669a))
+* add Firefox and Edge builds ([f1268ae](https://github.com/bungoume/duckdive/commit/f1268aecd47a2be3f268e7cd327fb86a738b4f3a))
+* add VPC Flow Logs analysis and traffic drill-down ([3f8ca68](https://github.com/bungoume/duckdive/commit/3f8ca68689efd73092441684aeece60d971375ca))
+* announce status and errors to screen readers ([951de5a](https://github.com/bungoume/duckdive/commit/951de5adefd9213d68d3da9c7a4f9a6ab53ed856))
+* CloudTrail, WAF and Route 53 Resolver logs read under the OpenTelemetry names ([dbecb8f](https://github.com/bungoume/duckdive/commit/dbecb8f630bef0ffce998625083b9bb39f690af4))
+* compare log patterns and URL paths with the previous period ([7ce482a](https://github.com/bungoume/duckdive/commit/7ce482ac2f0343049dc715077448559548700e79))
+* Google Cloud Logging and Cloudflare Logpush read under the OpenTelemetry names ([62367dd](https://github.com/bungoume/duckdive/commit/62367ddfebf408f385367cd6ebaf86700262cd76))
+* show an ALB analysis template after connecting ([339c721](https://github.com/bungoume/duckdive/commit/339c721cb4e0dddfebc51d7a43e21cd2fd8bc44e))
+* update to DuckDB 2.0.1 ([b5bbe84](https://github.com/bungoume/duckdive/commit/b5bbe84ab74a66ba6d946f49d280347448310cf3))
+* validate saved views against field types and units ([8831f39](https://github.com/bungoume/duckdive/commit/8831f393adecf12a0c139556aee5da70b3b71f00))
+* VPC Flow Logs read under the OpenTelemetry names, and local files can choose a naming ([192138f](https://github.com/bungoume/duckdive/commit/192138fb088e701c213793f5a6879f3ffcecf358))
+* warn that a spreadsheet can run formulas from an exported CSV ([f911f6b](https://github.com/bungoume/duckdive/commit/f911f6be60a3aa060895a07d3a4705267404512c))
+
+
+### Fixed
+
+* a number a fixed layout leaves out reads as NULL, not as an error ([cd88d65](https://github.com/bungoume/duckdive/commit/cd88d652aae9a539e0d7b85b242234a06450aef2))
+* a shared link cannot reach the prototype through the token values ([4ef7dfa](https://github.com/bungoume/duckdive/commit/4ef7dfa56d60d8b2f0609d029092fc66c0197d78))
+* address JSON object keys literally when expanding fields ([a4d6a84](https://github.com/bungoume/duckdive/commit/a4d6a84075703623f61c32754576a60c980e43a4))
+* align calendar buckets and rates across daylight saving changes ([a38355a](https://github.com/bungoume/duckdive/commit/a38355aa1f82a5632b8051457861bb46f602c0b6))
+* avoid visualization series key collisions ([68235d7](https://github.com/bungoume/duckdive/commit/68235d71aed750c02cadbfa656eba320140ae960))
+* bound visualization numeric inputs ([b789811](https://github.com/bungoume/duckdive/commit/b7898118b1c83ba9b28f2d8657b4c269e290f13a))
+* clear DuckDB credentials on sign out ([a52fba2](https://github.com/bungoume/duckdive/commit/a52fba232e232e7e1636959654443cf1028d4318))
+* correct visualization rate and null grouping ([c8599ee](https://github.com/bungoume/duckdive/commit/c8599ee9261dd862c99670367639540f7e76bf24))
+* deduplicate S3 files only after pattern filters accept them ([5536a85](https://github.com/bungoume/duckdive/commit/5536a854e4c3670aa9ed5d5a1a1ff268ace4eead))
+* discard obsolete credential refreshes before applying settings ([27b9c1c](https://github.com/bungoume/duckdive/commit/27b9c1cf9b298fed4f16a5e0805fed3d91e90db9))
+* distinguish visualization bucket values ([c1b588b](https://github.com/bungoume/duckdive/commit/c1b588b787cbdf04944d1e64f775f238b53d4047))
+* DuckDB can only request addresses of the connected source ([ffd91b0](https://github.com/bungoume/duckdive/commit/ffd91b0dfe5aa4fba3352ab38a4593afd0ef9263))
+* enforce cache budgets before storing range chunks ([07c8957](https://github.com/bungoume/duckdive/commit/07c89572db83401a122ef9066ea050ee207bc19d))
+* enforce read-only cache ownership for settings and compaction ([a08ee94](https://github.com/bungoume/duckdive/commit/a08ee949aa0eef8194924819c14e1050a035b6e0))
+* export terminated SQL statements without changing literals ([5ead156](https://github.com/bungoume/duckdive/commit/5ead1562b55d32e920a4028b6cd612dda4f2aee9))
+* extract shared token columns from every source pattern ([23eaca6](https://github.com/bungoume/duckdive/commit/23eaca689fb0c22049eb04f6e311e64398b44379))
+* fit the pages into a narrow or zoomed-in window ([063ec0c](https://github.com/bungoume/duckdive/commit/063ec0c450638d4b1d01f149b457823de30211b1))
+* handle prototype-named flow log fields ([7b926ce](https://github.com/bungoume/duckdive/commit/7b926ce4ff30551bec795f35191c4e19be035617))
+* honor shared selections when reconnecting known sources ([1e7f612](https://github.com/bungoume/duckdive/commit/1e7f612c16169fec4bd4be25e60329d420c15c3b))
+* invalidate pending credential refreshes on sign-out ([3dc7682](https://github.com/bungoume/duckdive/commit/3dc76823c6cfab3a2cdc30449e393b40651e7319))
+* keep bars and the selected page visible in high contrast ([5b7e7c8](https://github.com/bungoume/duckdive/commit/5b7e7c8eca18448e3cbd2886fb89a49e7d67794b))
+* keep same-named local files distinct when attaching ([109da82](https://github.com/bungoume/duckdive/commit/109da8259bf9e6bd16ac97f8c9b6fcfef87968af))
+* keep source identity consistent when switching fails ([66006ef](https://github.com/bungoume/duckdive/commit/66006ef2030a28b36049651c04a6a491ceee4eee))
+* keep the connected source readable when a switch fails early ([c686cf4](https://github.com/bungoume/duckdive/commit/c686cf4872f675620bdf59e3166d83f64134b2ba))
+* keep what another tab saved when saving a view or a setting ([3837ca2](https://github.com/bungoume/duckdive/commit/3837ca2fda8b2686808b308c64dcb445719f6a62))
+* let a number field be emptied to type another number ([2c50459](https://github.com/bungoume/duckdive/commit/2c504594f5b131c1605a4ad6635a579044a4e853))
+* match bracket globs consistently when extracting source tokens ([16a1ab1](https://github.com/bungoume/duckdive/commit/16a1ab17ae4e585ff896504118402cebce871867))
+* meet WCAG 2.2 AA on every page ([15a46ab](https://github.com/bungoume/duckdive/commit/15a46ab2deea73ce2337df80e92b3fe677ca0297))
+* only AWS's own STS can be named by a link or a restored backup ([01b775a](https://github.com/bungoume/duckdive/commit/01b775a548b78ea0dbfa7410613a71e04d23c61b))
+* only the AWS hosts of the manifest lose their Revoke button ([5d90336](https://github.com/bungoume/duckdive/commit/5d90336dcc8ccb326b00b71b58bf9fed9f2a3b7b))
+* pause SQL shortcuts and exports while sources reconnect ([38aa43d](https://github.com/bungoume/duckdive/commit/38aa43df58783bad5a39ee1c682eed274d4d1e90))
+* persist an explicit choice to disable the time field ([7a9a372](https://github.com/bungoume/duckdive/commit/7a9a3729d42cb82801a491f86b2b5cdee867c7ed))
+* preserve Arrow decimal scales and large integer precision ([ddfedf1](https://github.com/bungoume/duckdive/commit/ddfedf108e04555565ce1fdd738d30849ef2b0c1))
+* preserve discovered variables while connecting selected files ([6e3312f](https://github.com/bungoume/duckdive/commit/6e3312f49a2f4f14a8461a5cb52503e53a4afbdd))
+* preserve offsets in string timestamps ([9295552](https://github.com/bungoume/duckdive/commit/9295552e9497e9d4fd732f08d2863c2fcda97845))
+* preserve saved chart options on dashboards ([68e0f0b](https://github.com/bungoume/duckdive/commit/68e0f0b492d6032c404b22f64bc6bf4f8afb4a2f))
+* preserve signed query strings during HTTPS file resolution ([ae11d6f](https://github.com/bungoume/duckdive/commit/ae11d6f6faefe8bec68d5fc68342d12ab0428cf4))
+* put everything back when a backup cannot be restored completely ([71d6b49](https://github.com/bungoume/duckdive/commit/71d6b4989fc0cb481f8b98787d3daeff0b7206c6))
+* quote flow log column aliases ([793bde4](https://github.com/bungoume/duckdive/commit/793bde4109622278ffd92aa1a548a3f14a3b8960))
+* reject invalid time ranges instead of scanning all rows ([518d830](https://github.com/bungoume/duckdive/commit/518d8308e04304961c4f11eb31b3a0fad2b86975))
+* resolve prior-period files for comparison charts ([d93e7ae](https://github.com/bungoume/duckdive/commit/d93e7ae7e5155fbcf74a4c8b02e6b530cf5383f7))
+* say so when a change cannot be saved in the browser ([2e1218d](https://github.com/bungoume/duckdive/commit/2e1218d2c582fb118ddd592613edc3a02f1f8a64))
+* scope cached AWS credentials to OIDC config ([27bc910](https://github.com/bungoume/duckdive/commit/27bc9105b164365feda2283fac1c81ab883470e0))
+* ship DuckDB's extensions with the package instead of downloading them ([36fbb4f](https://github.com/bungoume/duckdive/commit/36fbb4f48937fdd0d8f07c8ad133c222fa4d4743))
+* show and filter numbers of more than 15 digits exactly ([ce8d28c](https://github.com/bungoume/duckdive/commit/ce8d28c27cfa55c7ce86b6fa051b31ceb2667298))
+* show every row once when "Load more" pages through equal times ([d2681c4](https://github.com/bungoume/duckdive/commit/d2681c45fea5c8c5a94cdff293b4fb6a80d341f1))
+* show the opened record in its own context view ([55d7b33](https://github.com/bungoume/duckdive/commit/55d7b3363c20f2501832ab93cbed59490b2e1104))
+* stop SQL page statements after 10,000 rows ([b2a2367](https://github.com/bungoume/duckdive/commit/b2a2367ae3a6edd838e735a40f8aba14284e0bd4))
+* use calendar bucket length for rates ([ea0569f](https://github.com/bungoume/duckdive/commit/ea0569f6411af39e088737475b2f09cdc98f16e2))
+* use exclusive search window ends and run all regression suites ([90f2603](https://github.com/bungoume/duckdive/commit/90f26032dce11b672844e2022a7a36a41ca80066))
+* validate cached credential expiry ([951fe94](https://github.com/bungoume/duckdive/commit/951fe948db877331eac059fd4a2487abc995f1cf))
+* validate object versions when origins ignore range requests ([0252bc6](https://github.com/bungoume/duckdive/commit/0252bc6d5021e9b358d3f40d456851ea08413d0d))
+
+
+### Performance
+
+* gzip objects are read as the origin serves them ([8adcc20](https://github.com/bungoume/duckdive/commit/8adcc205bd471786744f82ad847c2af1e5362a64))
+* prioritize document results and bound query lifecycles ([7a60776](https://github.com/bungoume/duckdive/commit/7a6077689ecc0968318679addb0e735b46f1c56c))
+
+
+### Internal
+
+* attest the release packages and publish them with the release ([505c79c](https://github.com/bungoume/duckdive/commit/505c79c105a8a9fe32ec44d4040fd201a1be3cd7))
+* bind measurements and persist structured analysis filters ([23ba4b7](https://github.com/bungoume/duckdive/commit/23ba4b7a4d32f605dc367e04eb0d43feed1178d5))
+* check the Firefox package with Mozilla's linter ([c4d682c](https://github.com/bungoume/duckdive/commit/c4d682c646d319f6db43c93bb9441abdc0eaf5d6))
+* consolidate history and reader helpers ([1da0b7e](https://github.com/bungoume/duckdive/commit/1da0b7e140c625e20296d828d6f364e3f0e7c59b))
+* drop the workarounds for older DuckDB versions ([d96fad2](https://github.com/bungoume/duckdive/commit/d96fad2afc8973c27f0fa4dff98c5e4350deba15))
+* exclude Semgrep's seven-day cooldown rules ([b3f5fc6](https://github.com/bungoume/duckdive/commit/b3f5fc63c5aa18585f898796fb889132a0c91900))
+* group readers and projections by log format ([b0e6f71](https://github.com/bungoume/duckdive/commit/b0e6f71e9bcadd3c93620a43c63290effe3cffe2))
+* identifiers come from the crypto random generator ([fcdec30](https://github.com/bungoume/duckdive/commit/fcdec3059a7733124269bd30668a6c403e2e8be1))
+* isolate source connection lifecycle from rendering ([2aef91f](https://github.com/bungoume/duckdive/commit/2aef91ff0d437be8d52dce6f61ede17348854a1a))
+* keep old DuckDB files out of the packages ([6f55ba5](https://github.com/bungoume/duckdive/commit/6f55ba5a031c2678e1eeb64cc4bcede13f0fa52c))
+* keep resolved files and metadata together ([0b4bc53](https://github.com/bungoume/duckdive/commit/0b4bc537122f166febc1a54667c58037e8967a28))
+* make time field selection explicit in source state ([c05a2df](https://github.com/bungoume/duckdive/commit/c05a2dff0b19cf82512759b40d60c68f593248b5))
+* pin the Semgrep rules and enforce a license allowlist ([50dd9fb](https://github.com/bungoume/duckdive/commit/50dd9fbe6548bc04f5d1a3202b109f168b920d79))
+* preserve listed byte totals for mixed sources ([c6198e5](https://github.com/bungoume/duckdive/commit/c6198e5b8a445b0629d3388f08bab70d5da31216))
+* publish a release only after the e2e suites pass on its tag ([bfd17fc](https://github.com/bungoume/duckdive/commit/bfd17fccbe20722e17d5c0e40e90ecd26480b6fd))
+* release-please maintains the release pull request ([722cdd9](https://github.com/bungoume/duckdive/commit/722cdd91a0bbeced71cde67ab499e4db59cfb1d2))
+* replace actionlint with arbitre and bar caches from the release ([1b45ef4](https://github.com/bungoume/duckdive/commit/1b45ef4a66f3ca5fb5933dc476acb6bea0961f58))
+* run the comparison and source-regressions suites ([ca01972](https://github.com/bungoume/duckdive/commit/ca01972e8511d853dd61a0c85a0b6c3a7d1f8afb))
+* run zizmor's online audits, weekly as well ([c89812c](https://github.com/bungoume/duckdive/commit/c89812c337ea086820593f1da7c55116e41f03db))
+* separate cache storage transport and worker protocol ([5d361b0](https://github.com/bungoume/duckdive/commit/5d361b08f744bd34e1243325c3b9af3df6a292da))
+* separate query planning and decoding from database execution ([229e824](https://github.com/bungoume/duckdive/commit/229e82458da49c22908974545eefd8e1049431ce))
+* separate view models from URL and saved state codecs ([808dba5](https://github.com/bungoume/duckdive/commit/808dba5bb36a4554f02dd6942da2d0f7928afcc4))
+* share one time context across file selection and searches ([9f99119](https://github.com/bungoume/duckdive/commit/9f9911988debb2f76f58291f0e6337234b8b839f))
+* share query ownership and cancel obsolete queued work ([dbe2d69](https://github.com/bungoume/duckdive/commit/dbe2d69a32ac449c7a55c0797d5e049e5b2cabf9))
+* share visualization query lifecycle ([43daf3a](https://github.com/bungoume/duckdive/commit/43daf3afa463bee8b6f1836c28bfab285e788297))
+* ship the licenses of what is compiled into DuckDB ([d9859b8](https://github.com/bungoume/duckdive/commit/d9859b84740d540733e35bd95593bcc072b096c5))
+* split the smoke e2e job into four parallel ones ([14d1776](https://github.com/bungoume/duckdive/commit/14d17761fd3fcb7047988115a366e8b838a9dc3f))
+* use a single explicit date evaluation context ([c48171c](https://github.com/bungoume/duckdive/commit/c48171c346f7a57016efa90edb5520a126edc423))
+* validate source sessions before atomic activation ([687d849](https://github.com/bungoume/duckdive/commit/687d849e73a8b8c92cf38a881b410c499bad2d37))
+
 ## [0.2.0] - 2026-09-18
 
 ### Added
